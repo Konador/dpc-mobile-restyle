@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.25
+// @version 6.26
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -3650,7 +3650,7 @@ html.dpc-viewing body {
                     ctx.queue.shift();ctx.visited.push(next);
                     const visited=new Set([...ctx.visited,...ctx.queue]);
                     for(const a of page.querySelectorAll('a[href]')){
-                        const u=new URL(a.getAttribute('href'),base),origin=new URL(ctx.origin);u.hash='';u.searchParams.sort();
+                        const u=new URL(a.getAttribute('href'),base),origin=new URL(ctx.resultsOrigin||ctx.origin);u.hash='';u.searchParams.sort();
                         if(u.origin!==origin.origin||u.pathname!==origin.pathname||u.searchParams.get('CHALLENGE_ID')!==origin.searchParams.get('CHALLENGE_ID')||(!a.querySelector('img[src*="/images/page/"]')&&!/^(?:\d+|next|previous|page\s+\d+)$/i.test(a.textContent.trim()))||visited.has(u.href))continue;
                         visited.add(u.href);ctx.queue.push(u.href);
                     }
@@ -3671,6 +3671,46 @@ html.dpc-viewing body {
                     return ok;
                 }).finally(()=>{pageLoading=null;});
                 return pageLoading;
+            }
+            // A homepage feature is only a preview; promote its snapshot to the native ranked results.
+            if(activeGallery?.label==='Homepage results'&&challenge){
+                const ctx=activeGallery;
+                const target=new URL(challenge.getAttribute('href'),location.href);
+                target.search='?CHALLENGE_ID='+encodeURIComponent(target.searchParams.get('CHALLENGE_ID')||'');
+                target.hash='';
+                if(target.origin===location.origin&&target.searchParams.get('CHALLENGE_ID')){
+                    const promote=async()=>{
+                        const response=await interactiveFetch(target.href,{credentials:'same-origin'},true);
+                        if(!response.ok||activeGallery!==ctx||!current.isConnected)return;
+                        const base=response.url||target.href,page=new DOMParser().parseFromString(await response.text(),'text/html');
+                        const entries=normaliseGallery([...page.querySelectorAll('table.dpc-challenge-results td.dpc-result-thumb')].map(cell=>{
+                            const href=cell.querySelector('a[href*="image.php"]')?.getAttribute('href'),src=cell.querySelector('img[src]')?.getAttribute('src');
+                            return href?{href:new URL(href,base).href,src:src?new URL(src,base).href:''}:null;
+                        }).filter(Boolean));
+                        if(!entries.some(e=>photoCacheId(e.href)===photoCacheId(location.href)))return;
+                        target.searchParams.sort();
+                        const visited=new Set([target.href]),queue=[];
+                        for(const a of page.querySelectorAll('a[href]')){
+                            const u=new URL(a.getAttribute('href'),base);u.hash='';u.searchParams.sort();
+                            if(u.origin!==target.origin||u.pathname!==target.pathname||u.searchParams.get('CHALLENGE_ID')!==target.searchParams.get('CHALLENGE_ID')||u.searchParams.has('order_by_vote')||(!a.querySelector('img[src*="/images/page/"]')&&!/^(?:\d+|next|previous|page\s+\d+)$/i.test(a.textContent.trim()))||visited.has(u.href))continue;
+                            visited.add(u.href);queue.push(u.href);
+                        }
+                        const pageNo=url=>{const q=new URL(url).searchParams;return Number(q.get('page')||q.get('PAGE')||q.get('PAGE_ID')||q.get('page_id')||0);};
+                        queue.sort((a,b)=>pageNo(a)-pageNo(b));
+                        ctx.entries=entries;ctx.queue=queue;ctx.visited=[target.href];ctx.resultsOrigin=target.href;ctx.label='Challenge results';storeGallery(ctx);
+                        const indicator=app.querySelector(':scope > .dpc-gallery-context-label');
+                        const index=entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));
+                        if(indicator)indicator.textContent=(ctx.subject?ctx.subject+' · ':'')+ctx.label+' · '+(index+1)+' / '+entries.length+(queue.length?'+':'');
+                        const next=contextualLinks(doc);
+                        if(next)for(let i=0;i<2;i++){
+                            const href=next[i]?.href;
+                            if(slides[i]?.url===href)continue;
+                            slides[i]?.root.remove();slides[i]=null;links[i]=next[i];if(next[i])prepare(i);
+                        }
+                        if(queue.length&&index>=entries.length-5)ensureNextPage();
+                    };
+                    promote().catch(()=>{});
+                }
             }
             if(activeGallery?.queue?.length){
                 const index=activeGallery.entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));
