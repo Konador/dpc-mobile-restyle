@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.27
+// @version 6.28
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -3338,7 +3338,7 @@ html.dpc-viewing body {
         try{restore=JSON.parse(sessionStorage.getItem(stateKey)||'null');sessionStorage.removeItem(stateKey);}catch{}
         function remember(){try{sessionStorage.setItem(stateKey,JSON.stringify({count:seen.size,y:scrollY}));}catch{}}
         const resultManifest=[];
-        registerGallery(grid,'Challenge results',()=>({entries:resultManifest,queue:queue.slice(),visited:[...visited]}),name);
+        registerGallery(grid,'Challenge results',()=>({entries:resultManifest,queue:queue.slice(),visited:[...visited],total:Number(String(total||'').replace(/,/g,''))||null}),name);
         function saveManifest(){if(initial.searchParams.has('order_by_vote'))return;try{sessionStorage.setItem('dpc-detail-manifest-v1',JSON.stringify({time:Date.now(),entries:resultManifest.slice(0,500)}));}catch{}}
         function append(entries){
             const fragment=document.createDocumentFragment();
@@ -3472,7 +3472,7 @@ html.dpc-viewing body {
         if(!def)return;
         const result=def.provider(),entries=normaliseGallery(Array.isArray(result)?result:result.entries);
         const id=photoCacheId(a.href);if(!entries.some(x=>photoCacheId(x.href)===id))return;
-        const context={time:Date.now(),token:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),origin:location.href,label:def.label,subject:def.subject,entries,queue:result.queue||[],visited:result.visited||[],entryId:id,y:scrollY};
+        const context={time:Date.now(),token:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),origin:location.href,label:def.label,subject:def.subject,entries,queue:result.queue||[],visited:result.visited||[],total:result.total||null,entryId:id,y:scrollY};
         storeGallery(context);
         // Carry an explicit context marker across the navigation, independent of referrer policy.
         const target=new URL(a.href);target.hash='dpc-gallery='+context.token;
@@ -3491,6 +3491,7 @@ html.dpc-viewing body {
             return saved;
         }catch{return null;}
     }
+    function galleryCount(ctx){return ctx.label==='Challenge results'&&ctx.total>=ctx.entries.length?String(ctx.total):ctx.entries.length+(ctx.queue?.length?'+':'');}
     function contextualLinks(doc){
         if(!activeGallery)return null;
         const index=activeGallery.entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));if(index<0)return null;
@@ -3545,6 +3546,11 @@ html.dpc-viewing body {
         const swipeArea=make('div','dpc-detail-swipe-area');current.append(swipeArea);
         const challenge=info?.querySelector('a[href*="challenge_results.php"]');
         if(!mounted&&!previewRoot)activeGallery=loadGallery();
+        if(!previewRoot&&activeGallery&&/^(?:Homepage|Challenge) results$/.test(activeGallery.label)){
+            const place=stats?.querySelector('.dpc-detail-primary-content')?.textContent.match(/\bPlace\s*:\s*[\d,]+(?:st|nd|rd|th)?\s+out of\s+([\d,]+)/i);
+            const total=Number(place?.[1]?.replace(/,/g,''));
+            if(total>0){activeGallery.total=total;storeGallery(activeGallery);}
+        }
         if(!previewRoot){
             let indicator=app.querySelector(':scope > .dpc-gallery-context-label');
             if(!indicator){indicator=make('div','dpc-gallery-context-label');body.before(indicator);}
@@ -3553,7 +3559,7 @@ html.dpc-viewing body {
             const challengeName=challenge?.textContent.trim()||'';
             const collection=index>=0?activeGallery.label:'Challenge photographs';
             const subject=activeGallery?.subject||(/^(?:Challenge results|Homepage results|Challenge photographs)$/i.test(collection)?challengeName:photographer);
-            const label=(subject?subject+' · ':'')+collection+(index>=0?' · '+(index+1)+' / '+activeGallery.entries.length+(activeGallery.queue?.length?'+':''):'');
+            const label=(subject?subject+' · ':'')+collection+(index>=0?' · '+(index+1)+' / '+galleryCount(activeGallery):'');
             if(indicator.textContent!==label)indicator.textContent=label;
         }
         const stage=make('div','dpc-detail-stage');const image=copy(photo);image.removeAttribute('style');image.removeAttribute('srcset');
@@ -3667,7 +3673,7 @@ html.dpc-viewing body {
                     const nextLink=contextualLinks(doc)?.[1];
                     if(nextLink&&!slides[1]){links[1]=nextLink;prepare(1);}
                     const indicator=app.querySelector(':scope > .dpc-gallery-context-label');
-                    if(indicator&&activeGallery){const index=activeGallery.entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));if(index>=0)indicator.textContent=indicator.textContent.replace(/ · \d+ \/ \d+\+?$/,' · '+(index+1)+' / '+activeGallery.entries.length+(activeGallery.queue?.length?'+':''));}
+                    if(indicator&&activeGallery){const index=activeGallery.entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));if(index>=0)indicator.textContent=indicator.textContent.replace(/ · \d+ \/ \d+\+?$/,' · '+(index+1)+' / '+galleryCount(activeGallery));}
                     return ok;
                 }).finally(()=>{pageLoading=null;});
                 return pageLoading;
@@ -3697,10 +3703,12 @@ html.dpc-viewing body {
                         }
                         const pageNo=url=>{const q=new URL(url).searchParams;return Number(q.get('page')||q.get('PAGE')||q.get('PAGE_ID')||q.get('page_id')||0);};
                         queue.sort((a,b)=>pageNo(a)-pageNo(b));
+                        const reported=Number((page.querySelector('#gallery')?.closest('td')?.textContent||page.body.textContent).match(/\bSubmissions:\s*([\d,]+)/i)?.[1]?.replace(/,/g,''));
+                        if(!ctx.total&&reported>0)ctx.total=reported;
                         ctx.entries=entries;ctx.queue=queue;ctx.visited=[target.href];ctx.resultsOrigin=target.href;ctx.label='Challenge results';storeGallery(ctx);
                         const indicator=app.querySelector(':scope > .dpc-gallery-context-label');
                         const index=entries.findIndex(e=>photoCacheId(e.href)===photoCacheId(location.href));
-                        if(indicator)indicator.textContent=(ctx.subject?ctx.subject+' · ':'')+ctx.label+' · '+(index+1)+' / '+entries.length+(queue.length?'+':'');
+                        if(indicator)indicator.textContent=(ctx.subject?ctx.subject+' · ':'')+ctx.label+' · '+(index+1)+' / '+galleryCount(ctx);
                         const next=contextualLinks(doc);
                         if(next)for(let i=0;i<2;i++){
                             const href=next[i]?.href;
