@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.28
+// @version 6.29
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -3501,6 +3501,67 @@ html.dpc-viewing body {
         });
     }
     const detailPageCache=new Map();
+    if(isPhotoDetail)style.textContent+=`
+        #dpc-app .dpc-detail-comment-form{margin:8px 0 12px}
+        #dpc-app .dpc-detail-comment-form[hidden]{display:none!important}
+        #dpc-app .dpc-detail-comment-form textarea{height:100px;resize:vertical}
+        #dpc-app .dpc-detail-comment-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+        #dpc-app .dpc-detail-comment-buttons .dpc-detail-action{margin:0;cursor:pointer}
+        #dpc-app .dpc-detail-comment-buttons button[type=submit]{background:var(--accent);color:#111115}
+        html.dpc-light #dpc-app .dpc-detail-comment-buttons button[type=submit]{color:#fff}
+        #dpc-app .dpc-detail-comment-buttons button[aria-disabled=true]{opacity:.6;cursor:wait}
+    `;
+
+    function photoCommentForm(doc, make){
+        const editor=[...doc.querySelectorAll('textarea[name]')].find(field=>
+            !field.disabled&&(/^(?:POST_TEXT)$/i.test(field.name)||
+                /comment/i.test(field.name)||field.form?.name==='frmPost')
+        );
+        if(editor&&!editor.form&&doc!==document){
+            // Detached photo pages lose implicit form ownership in the legacy table markup.
+            const legacy=doc.forms.namedItem('frmPost');
+            const table=legacy?.closest('table');
+            if(table?.contains(editor)&&table.querySelectorAll('form').length===1){
+                legacy.id=legacy.id||'dpc-native-photo-comment';
+                for(const control of table.querySelectorAll('input,textarea,select,button')){
+                    if(!control.form&&!control.hasAttribute('form'))control.setAttribute('form',legacy.id);
+                }
+            }
+        }
+        const source=editor?.form;
+        if(!source)return null;
+        const submitters=[...source.elements].filter(n=>n.type==='submit'&&!n.disabled);
+        const submitter=submitters.find(n=>/^create$/i.test(n.name))||
+            submitters.find(n=>!/preview|cancel/i.test(n.name+' '+(n.value||n.textContent)));
+        const action=new URL(submitter?.getAttribute('formaction')||source.getAttribute('action')||location.href,location.href);
+        const method=submitter?.getAttribute('formmethod')||source.method;
+        if(action.origin!==location.origin||method.toLowerCase()!=='post')return null;
+
+        const form=make('form','dpc-detail-comment-form');
+        form.action=action.href;
+        form.method='post';
+        form.enctype=submitter?.getAttribute('formenctype')||source.enctype;
+        form.acceptCharset=source.acceptCharset;
+        if(softChild)form.target='_top';
+        const fields=submitter?new FormData(source,submitter):new FormData(source);
+        fields.delete(editor.name);
+        for(const [name,value] of fields){
+            if(typeof value!=='string')continue;
+            const hidden=make('input');
+            hidden.type='hidden';
+            hidden.name=name;
+            hidden.value=value;
+            form.append(hidden);
+        }
+        const input=make('textarea');
+        input.name=editor.name;
+        input.required=true;
+        input.placeholder='Share your thoughts…';
+        input.setAttribute('aria-label','Your comment');
+        if(editor.maxLength>=0)input.maxLength=editor.maxLength;
+        return {form,input};
+    }
+
     function detailNeighbours(doc,base){
         const cells=doc.querySelectorAll('#image_challenge table tr:first-child > td');
         return [cells[0],cells[cells.length-1]].map(cell=>{const a=cell?.querySelector('a[href*="image.php"]');if(!a)return null;const href=new URL(a.getAttribute('href'),base).href;return href===base?null:href;});
@@ -3510,8 +3571,9 @@ html.dpc-viewing body {
         const rec={href,doc:null,decoded:null,probe:null};detailPageCache.set(href,rec);
         rec.promise=interactiveFetch(href,{credentials:'same-origin'},priority).then(async response=>{
             if(!response.ok)throw Error('Photo unavailable');
-            const template=document.createElement('template');template.innerHTML=await response.text();
-            const page=template.content,photo=page.querySelector('#img_container img:not([src*="pix.gif"])');
+            // A detached document lets the comment editor reconnect legacy table form controls.
+            const page=new DOMParser().parseFromString(await response.text(),'text/html');
+            const photo=page.querySelector('#img_container img:not([src*="pix.gif"])');
             if(!photo||!page.querySelector('.imagetitle'))throw Error('Invalid photo');
             const src=new URL(photo.getAttribute('src'),href).href;
             photo.setAttribute('src',src);photo.removeAttribute('srcset');
@@ -3790,7 +3852,67 @@ html.dpc-viewing body {
         }
         if(info){const sec=section('Photograph information');const source=info.querySelector('.dpc-detail-primary-content');fields(source,sec);for(const a of source?.querySelectorAll('a[href*="favorites_mgr.php"]')||[]){const link=make('a','dpc-detail-action',a.textContent.trim());link.href=a.href;actionIcon(link,/photographer/i.test(link.textContent)?'person':'heart');sec.append(link);}}
         const comments=section('Community comments');current.append(comments);
-        const composer=make('button','dpc-detail-action','Add your comment');composer.type='button';composer.onclick=()=>original(location.href.split('#')[0]+'#post');actionIcon(composer,'comment');comments.append(composer);
+        if(!previewRoot){
+            const comment=photoCommentForm(doc,make);
+            const signIn=[...doc.querySelectorAll('.error a[href*="/login.php"]')].find(a=>
+                /add your comments/i.test(a.closest('.error').textContent)
+            );
+            if(comment){
+                const {form,input}=comment;
+                const toggle=make('button','dpc-detail-action','Add your comment');
+                toggle.type='button';
+                toggle.setAttribute('aria-expanded','false');
+                actionIcon(toggle,'comment');
+                const buttons=make('div','dpc-detail-comment-buttons');
+                const post=make('button','dpc-detail-action','Post comment');
+                post.type='submit';
+                const cancel=make('button','dpc-detail-action','Cancel');
+                cancel.type='button';
+                buttons.append(post,cancel);
+                form.append(input,buttons);
+                form.id='dpc-photo-comment-form';
+                toggle.setAttribute('aria-controls',form.id);
+                function setEditorOpen(open){
+                    form.hidden=!open;
+                    toggle.setAttribute('aria-expanded',String(open));
+                    if(open)input.focus();
+                    else toggle.focus();
+                }
+                form.hidden=true;
+                toggle.onclick=()=>setEditorOpen(form.hidden);
+                cancel.onclick=()=>setEditorOpen(false);
+                input.oninput=()=>input.setCustomValidity('');
+                form.onsubmit=e=>{
+                    if(post.getAttribute('aria-disabled')==='true'){
+                        e.preventDefault();
+                        return;
+                    }
+                    if(!input.value.trim()){
+                        e.preventDefault();
+                        input.setCustomValidity('Enter a comment before posting.');
+                        input.reportValidity();
+                        return;
+                    }
+                    post.setAttribute('aria-disabled','true');
+                    post.textContent='Posting…';
+                    window.addEventListener('pageshow',()=>{
+                        post.removeAttribute('aria-disabled');
+                        post.textContent='Post comment';
+                    },{once:true});
+                };
+                comments.append(toggle,form);
+            }else if(signIn){
+                const link=make('a','dpc-detail-action','Sign in to comment');
+                link.href=new URL(signIn.getAttribute('href'),location.href).href;
+                if(softChild)link.target='_top';
+                comments.append(link);
+            }else{
+                const fallback=make('button','dpc-detail-action','Add your comment');
+                fallback.type='button';
+                fallback.onclick=()=>original(location.href.split('#')[0]+'#post');
+                comments.append(actionIcon(fallback,'comment'));
+            }
+        }
         if(thread){let card=null;for(const row of thread.rows){
             const a=row.querySelector('.dpc-forum-author-details a[href*="profile.php"]');
             if(a){card=make('article','dpc-detail-comment');const head=make('div','dpc-detail-comment-head');const avatar=row.querySelector('.forumpic img');if(avatar){const im=copy(avatar);im.removeAttribute('style');im.loading='lazy';head.append(im);}const meta=make('div');const authorLink=copy(a);dpcRoleAttach(authorLink,row.querySelector('.dpc-forum-author-details'));meta.append(authorLink);const actions=row.querySelector('.dpc-forum-actions');if(actions){const time=copy(actions);time.querySelectorAll('span,img,a').forEach(n=>n.remove());meta.append(make('small','',time.textContent.trim()));}head.append(meta);card.append(head);comments.append(card);if(actions){const bar=make('div','dpc-detail-comment-actions');for(const link of actions.querySelectorAll('a[href]')){const label=link.querySelector('img')?.title||link.title||link.textContent.trim()||'Reply';if(/report|spam/i.test(label+' '+link.getAttribute('href')))continue;const b=make('a','',label);b.href=link.href;b.onclick=e=>{e.preventDefault();original(b.href);};actionIcon(b,/edit/i.test(label)?'edit':'reply');bar.append(b);}card.append(bar);}}

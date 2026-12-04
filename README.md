@@ -12,6 +12,7 @@ A free, unofficial, mobile-first restyle of [DPChallenge](https://www.dpchalleng
 - Presents challenge results, open challenges and voting information in a mobile-friendly editorial layout.
 - Adds swipe navigation through challenge results and photographer galleries, full-screen viewing and pinch-to-zoom.
 - Restyles voting, commenting, challenge entry and preview pages, results, profiles, forums and private messaging.
+- Opens an inline comment editor on results photographs, using DPChallenge's existing form to post.
 - Provides responsive contact sheets, image preloading, light and dark themes and an option to view the original website.
 
 Voting, comments, messages and submissions use DPChallenge's existing functionality and your existing account. The script changes more than CSS: it also uses JavaScript to rearrange pages, fetch relevant DPC content and improve navigation. It does not change the competition rules or how DPChallenge calculates scores.
