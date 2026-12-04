@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.29
+// @version 6.30
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1365,6 +1365,32 @@ html.dpc-viewing body {
         }
     }
 
+    // Challenge alerts are local to this browser, independent for each stage.
+    const challengeAlertKey='dpc-challenge-alerts-v1';
+    const challengeAlertId=raw=>{try{const u=new URL(raw,location.href);return u.searchParams.get('CHALLENGE_ID')||u.searchParams.get('challenge_id')||'';}catch{return '';}};
+    function challengeAlertsRead(){
+        try{return JSON.parse(localStorage.getItem(challengeAlertKey)||'{}')||{};}catch{return {};}
+    }
+    function challengeAlertsWrite(state){try{localStorage.setItem(challengeAlertKey,JSON.stringify(state));}catch{}}
+    function challengeAlertsObserve(stage,ids){
+        ids=[...new Set(ids.filter(Boolean))];if(!ids.length)return;
+        const state=challengeAlertsRead(),old=state[stage];
+        state[stage]={seen:[...new Set([...(old?.seen||[]),...ids])].slice(-500),pending:old?[...new Set([...(old.pending||[]),...ids.filter(id=>!old.seen.includes(id))])].filter(id=>ids.includes(id)):[]};
+        challengeAlertsWrite(state);
+    }
+    function challengeAlertsPaint(){
+        const state=challengeAlertsRead();
+        for(const node of app.querySelectorAll('[data-dpc-alert]')){
+            const stage=node.dataset.dpcAlert,id=node.dataset.dpcAlertId;
+            const pending=state[stage]?.pending||[];
+            const active=stage==='all'?['vote','submit'].some(k=>state[k]?.pending?.length):id?pending.includes(id):pending.length>0;
+            node.classList.toggle('dpc-challenge-unread',!!active);
+        }
+    }
+    function challengeAlertsBind(node,stage,id=''){
+        node.dataset.dpcAlert=stage;if(id)node.dataset.dpcAlertId=id;
+    }
+    style.textContent += '#dpc-app [data-dpc-alert]{position:relative}#dpc-app .dpc-challenge-unread::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#e35e75;pointer-events:none;z-index:2}#dpc-app .dpc-home-card.dpc-challenge-unread::after{top:7px;right:7px}#dpc-app .dpc-home-menu-button.dpc-challenge-unread::after{top:5px;right:3px}';
     function buildSharedMenu() {
         const clean = n => (n?.textContent || '').replace(/\s+/g,' ').trim();
         const originalLinks = [...document.querySelectorAll('a[href]')];
@@ -1395,6 +1421,7 @@ html.dpc-viewing body {
             menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Close navigation':'Open navigation');
             menuButton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'+(open?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M3 8h18M3 16h18"/>')+'</svg>';
         }
+        challengeAlertsBind(menuButton,'all');
         setMenu(false);menuButton.onclick=()=>setMenu(!open);backdrop.onclick=()=>setMenu(false);
         document.addEventListener('keydown',e=>{if(open&&e.key==='Escape'){setMenu(false);menuButton.focus();}});
         menu.addEventListener('click',e=>{if(e.target.closest('a[href]'))setMenu(false);});
@@ -1461,7 +1488,7 @@ html.dpc-viewing body {
         originalLinks.filter(a=>/^(Inbox|Log out|Log in|Register|Private Messaging|Image Search)$/i.test(clean(a))).forEach(menuLink);
         const news=region(newsHead,a=>!!clean(a)&&!!safe(a));if(news) [...news.querySelectorAll('a[href]')].filter(a=>!/^(here|android|ios|click here)$/i.test(clean(a))).forEach(menuLink);
         const inbox=originalLinks.find(a=>/inbox|private messag/i.test(clean(a)));if(inbox)menuLink(inbox);
-        if(isHome){
+        {
             const destination=[...originalLinks,...menu.querySelectorAll('a[href]')].find(a=>/^(?:my messages|inbox|private messaging|private messages|messages)(?:\s*\(\d+\))?$/i.test(clean(a)))||inbox;
             if(destination&&safe(destination)){
                 const icon=make('a','dpc-header-messages');icon.href=safe(destination);
@@ -1487,6 +1514,8 @@ html.dpc-viewing body {
         if(searchForm)menu.append(searchForm.cloneNode(true));
         const welcome=(document.body.textContent||'').match(/Welcome back[^\r\n]{0,80}/i);
         if(welcome)menu.prepend(make('div','dpc-home-welcome',welcome[0].split(/\(\s*log out/i)[0].trim()));
+        for(const a of menu.querySelectorAll('a[href]')){const u=new URL(a.href,location.href);if(u.pathname==='/challenge_index.php'&&['#vote','#submit'].includes(u.hash)){challengeAlertsBind(a,u.hash.slice(1));const group=a.closest('details');if(group){const summary=group.querySelector('summary');if(summary)challengeAlertsBind(summary,'all');}}}
+        challengeAlertsPaint();
         // Mark only destinations actually covered by the userscript's @match paths.
         const supportedPaths=["/challenge_vote_image.php","/challenge_vote_list.php","/","/index.php","/image.php","/challenge_results.php","/profile.php","/challenge_index.php","/challenge_submit.php","/forum.php","/community_index.php","/messaging.php"];
         let markerId=0;
@@ -1909,6 +1938,17 @@ html.dpc-viewing body {
     function mount() {
         dpcRoleReplace(app);
         buildSharedMenu();
+        challengeAlertsPaint();
+        app.addEventListener('click',e=>{
+            const a=e.target.closest?.('a[href]');if(!a)return;
+            const u=new URL(a.href,location.href),id=challengeAlertId(u.href);
+            const stage=/^\/challenge_vote_(?:list|image)\.php$/.test(u.pathname)?'vote':u.pathname==='/challenge_submit.php'?'submit':null;
+            if(!stage||!id)return;
+            const state=challengeAlertsRead();if(!state[stage]?.pending?.includes(id))return;
+            state[stage].pending=state[stage].pending.filter(x=>x!==id);challengeAlertsWrite(state);challengeAlertsPaint();
+        },true);
+        addEventListener('pageshow',challengeAlertsPaint);
+        addEventListener('storage',e=>{if(e.key===challengeAlertKey)challengeAlertsPaint();});
         // Explicit home navigation creates a fresh history entry; Back restores the old one.
         for(const a of app.querySelectorAll('.dpc-brand,.dpc-home-menu a[href]')){
             const u=new URL(a.href,location.href);
@@ -2154,6 +2194,8 @@ html.dpc-viewing body {
             return [...items.values()].sort((a,b)=>voting?Number(!!a.progress&&+a.progress[1]>=+a.progress[2])-Number(!!b.progress&&+b.progress[1]>=+b.progress[2]):0);
         }
         const votes=challenges(voteHead,true),entries=challenges(entryHead,false);
+        if(voteHead)challengeAlertsObserve('vote',votes.map(x=>challengeAlertId(safe(x.a))));
+        if(entryHead)challengeAlertsObserve('submit',entries.map(x=>challengeAlertId(safe(x.a))));
         const allVoted=votes.length>0&&votes.every(item=>item.progress&&+item.progress[2]>0&&+item.progress[1]>=+item.progress[2]);
         const voteSectionLabel=allVoted?'Open for comments':'Open for voting';
         async function countHomeComments(doc,base,id,total){
@@ -2200,6 +2242,7 @@ html.dpc-viewing body {
             const grid=voting?sec:make('div','dpc-entry-grid');if(!voting)sec.append(grid);
             items.forEach((item,i)=>{
                 const card=make(voting?'article':'a','dpc-home-card');
+                challengeAlertsBind(card,voting?'vote':'submit',challengeAlertId(safe(item.a)));
                 if(!voting)card.href=safe(item.action)||safe(item.a);
                 const title=make('h3');if(voting)title.append(link(item.a,'',item.name));else title.textContent=item.name;card.append(title);
                 const meta=item.raw.replace(item.name,'').replace(/\s*\.\.\s*\[more\]\s*/gi,' ').replace(/^\s*[·•]\s*/,'').trim();
@@ -2725,6 +2768,7 @@ html.dpc-viewing body {
         panels.forEach((panel,i)=>{
             panel.id='dpc-home-challenge-panel-'+i;panel.setAttribute('role','tabpanel');
             const button=make('button','dpc-home-challenge-tab');const words=labels[i].split(' ');button.append(words.slice(0,-1).join(' ')+' ',make('em','',words.at(-1)));button.type='button';button.id='dpc-home-challenge-tab-'+i;button.setAttribute('role','tab');button.setAttribute('aria-controls',panel.id);panel.setAttribute('aria-labelledby',button.id);panel.firstElementChild.hidden=true;
+            if(i===1||i===2)challengeAlertsBind(button,i===1?'vote':'submit');
             tabs.append(button);buttons.push(button);button.onclick=()=>selectHomeTab(i);
             button.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?panels.length-1:(i+(e.key==='ArrowLeft'?-1:1)+panels.length)%panels.length;selectHomeTab(next);buttons[next].focus();}};
         });
@@ -4241,10 +4285,12 @@ html.dpc-viewing body {
         }
         for(const [i,def] of defs.entries()){
             const b=make('button','dpc-home-challenge-tab');b.type='button';const words=def.label.split(' ');b.append(words.slice(0,-1).join(' ')+' ',make('em','',words.at(-1)));b.id='dpc-index-tab-'+i;b.setAttribute('role','tab');b.setAttribute('aria-controls','dpc-index-panel-'+i);tabs.append(b);buttons.push(b);
+            if(def.id!=='view')challengeAlertsBind(b,def.id);
             const panel=make('section','dpc-index-panel');panel.id='dpc-index-panel-'+i;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);body.append(panel);panels.push(panel);
             const grid=make('div','dpc-entry-grid');panel.append(grid);
             for(const {fields,action} of records.get(def.id)){
                 const card=make('a','dpc-home-card');card.href=action;card.append(make('h3','',fields.get('Challenge')));
+                if(def.id!=='view')challengeAlertsBind(card,def.id,challengeAlertId(action));
                 const description=fields.get('Description');card.append(make('div','dpc-home-meta',description&&!/^N\s*\/\s*A$/i.test(description)?description:'No description provided.'));
                 if(fields.get('Extra Rules'))card.append(make('div','dpc-index-extra',fields.get('Extra Rules')));
                 const details=make('div','dpc-home-detail');
