@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.32
+// @version 6.33
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1392,6 +1392,7 @@ html.dpc-viewing body {
         node.dataset.dpcAlert=stage;if(id)node.dataset.dpcAlertId=id;
     }
     style.textContent += '#dpc-app [data-dpc-alert]{position:relative}#dpc-app .dpc-challenge-unread::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#e35e75;pointer-events:none;z-index:2}#dpc-app .dpc-home-card.dpc-challenge-unread::after{top:7px;right:7px}#dpc-app .dpc-home-menu-button.dpc-challenge-unread::after{top:5px;right:3px}';
+    style.textContent += '#dpc-app .dpc-header-news{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;background:none;color:var(--muted);padding:0}#dpc-app .dpc-header-news svg{width:21px;height:21px}#dpc-app .dpc-header-news.unread{color:var(--accent)}#dpc-app .dpc-header-news.unread .dpc-message-dot{display:block}#dpc-app .dpc-menu-theme-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;color:var(--muted);font-size:13px}#dpc-app .dpc-news-panel{position:fixed;z-index:1003;inset:54px 0 0;margin:0 auto;max-width:680px;overflow-y:auto;overscroll-behavior:contain;background:#111115;padding:20px 20px 32px;box-shadow:0 0 0 100vmax #0008}html.dpc-light #dpc-app .dpc-news-panel{background:#f5f6f8}html.dpc-news-open,html.dpc-news-open body{overflow:hidden!important}#dpc-app .dpc-news-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}#dpc-app .dpc-news-top h2{font:500 32px/1.1 var(--serif);margin:0;font-variation-settings:"opsz" 36;-webkit-text-stroke:.175px currentColor}html.dpc-light #dpc-app .dpc-news-top h2{font-variation-settings:"opsz" 6;-webkit-text-stroke:.35px currentColor}#dpc-app .dpc-news-top button{border:0;background:none;color:inherit;font-size:30px;line-height:1;width:36px;height:36px}#dpc-app .dpc-news-body{font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}#dpc-app .dpc-news-body p{margin:0 0 12px}#dpc-app .dpc-news-body a{color:var(--accent)}';
     function buildSharedMenu() {
         const clean = n => (n?.textContent || '').replace(/\s+/g,' ').trim();
         const originalLinks = [...document.querySelectorAll('a[href]')];
@@ -1487,7 +1488,76 @@ html.dpc-viewing body {
         if(tree.length)renderNative(tree,menu);
         else originalLinks.filter(a=>/^(My Home|Challenges|Community|League|Photos|Equipment|Learn|Help)$/i.test(clean(a))).forEach(menuLink);
         originalLinks.filter(a=>/^(Inbox|Log out|Log in|Register|Private Messaging|Image Search)$/i.test(clean(a))).forEach(menuLink);
-        const news=region(newsHead,a=>!!clean(a)&&!!safe(a));if(news) [...news.querySelectorAll('a[href]')].filter(a=>!/^(here|android|ios|click here)$/i.test(clean(a))).forEach(menuLink);
+        
+        // News is sourced from the native homepage, not a separate project service.
+        const themeToggle=$('.dpc-theme-toggle');
+        const themeRow=make('div','dpc-menu-theme-row');
+        const themeLabel=make('span','','Appearance');
+        themeRow.append(themeLabel,themeToggle);
+        const newsButton=make('button','dpc-header-news');newsButton.type='button';newsButton.setAttribute('aria-label','Site news');newsButton.title='Site news';
+        newsButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h3m3 0h2M8 15h8M8 18h5"/></svg><span class="dpc-message-dot" aria-hidden="true"></span>';
+        $('.dpc-header-right').prepend(newsButton);
+        const newsPanel=make('section','dpc-news-panel');newsPanel.hidden=true;newsPanel.setAttribute('role','dialog');newsPanel.setAttribute('aria-modal','true');newsPanel.setAttribute('aria-label','Site news');
+        const newsTop=make('div','dpc-news-top');const newsTitle=make('h2','','Site news');const newsClose=make('button','','×');newsClose.type='button';newsClose.setAttribute('aria-label','Close news');newsTop.append(newsTitle,newsClose);
+        const newsBody=make('div','dpc-news-body','Loading news…');newsPanel.append(newsTop,newsBody);app.append(newsPanel);
+        const seenKey='dpc-news-seen-v1',latestKey='dpc-news-latest-v1';
+        const readKey=k=>{try{return localStorage.getItem(k)||'';}catch{return '';}};
+        const writeKey=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
+        let currentNews='',loadedNews=false;
+        function paintNews(){
+            const latest=currentNews||readKey(latestKey),seen=readKey(seenKey),unread=!!latest&&!!seen&&latest!==seen;
+            newsButton.classList.toggle('unread',unread);newsButton.setAttribute('aria-label',unread?'Site news — new items':'Site news');
+        }
+        function acceptNews(doc,base){
+            const h=[...doc.querySelectorAll('body *')].find(n=>/^Site News\s*:?$/i.test(clean(n))&&![...n.children].some(c=>/^Site News\s*:?$/i.test(clean(c))));
+            if(!h)return false;
+            // Prefer the enclosing native sidebar table, never the whole homepage layout.
+            const area=h.closest('table');
+            if(!area||area.textContent.length>18000||/Challenges Needing Your Votes|Recent Forum Activity|Challenges Open for Submissions/i.test(clean(area)))return false;
+            const fragment=document.createDocumentFragment();
+            const tags=new Set('P DIV SPAN BR B STRONG I EM U UL OL LI A BLOCKQUOTE SMALL HR'.split(' '));
+            function copy(n){
+                if(n.nodeType===3)return document.createTextNode(n.nodeValue);
+                if(n.nodeType!==1||n===h||/^(SCRIPT|STYLE|FORM|BUTTON|INPUT|IFRAME|IMG|NOSCRIPT|SVG)$/.test(n.tagName))return null;
+                if(/^Site News\s*:?$/i.test(clean(n)))return null;
+                const out=tags.has(n.tagName)?document.createElement(n.tagName.toLowerCase()):n.matches('tr,td')?document.createElement('div'):document.createDocumentFragment();
+                if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href'),base);if(/^https?:$/.test(u.protocol))out.href=u.href;}catch{}}
+                for(const child of n.childNodes){const c=copy(child);if(c)out.append(c);}
+                return out;
+            }
+            const clone=copy(area);if(clone)fragment.append(clone);
+            const bodyText=fragment.textContent.replace(/\s+/g,' ').trim();if(!bodyText)return false;
+            const identity=bodyText+'|'+[...fragment.querySelectorAll('a[href]')].map(a=>a.href).join('|');
+            let hash=2166136261;for(let i=0;i<identity.length;i++)hash=Math.imul(hash^identity.charCodeAt(i),16777619);
+            currentNews=(hash>>>0).toString(36);loadedNews=true;
+            newsBody.replaceChildren(fragment);
+            writeKey(latestKey,currentNews);
+            if(!readKey(seenKey)||!newsPanel.hidden)writeKey(seenKey,currentNews);
+            paintNews();return true;
+        }
+        let newsRequest=null;
+        function refreshNews(){
+            if(newsRequest)return newsRequest;
+            newsRequest=backgroundFetch('/index.php',{credentials:'same-origin',cache:'no-cache'}).then(async r=>{if(!r.ok)return false;return acceptNews(new DOMParser().parseFromString(await r.text(),'text/html'),r.url||location.origin+'/index.php');}).catch(()=>false).finally(()=>{newsRequest=null;});
+            return newsRequest;
+        }
+        function closeNews(){newsPanel.hidden=true;root.classList.remove('dpc-news-open');newsButton.setAttribute('aria-expanded','false');newsButton.focus();}
+        newsClose.onclick=closeNews;
+        newsButton.setAttribute('aria-expanded','false');
+        newsButton.onclick=async()=>{
+            if(!newsPanel.hidden){closeNews();return;}
+            setMenu(false);newsPanel.hidden=false;root.classList.add('dpc-news-open');newsButton.setAttribute('aria-expanded','true');newsClose.focus();
+            if(loadedNews){writeKey(seenKey,currentNews);paintNews();return;}
+            newsBody.textContent='Loading news…';
+            if(!await refreshNews()){newsBody.textContent='Could not load site news.';const fallback=make('a','','View original homepage');fallback.href='/index.php';fallback.onclick=e=>{e.preventDefault();original('/index.php');};newsBody.append(document.createElement('br'),fallback);}
+        };
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!newsPanel.hidden)closeNews();});
+        menuButton.addEventListener('click',()=>{if(!newsPanel.hidden)closeNews();});
+        paintNews();
+        if(isHome)acceptNews(document,location.href);
+        addEventListener('storage',e=>{if([seenKey,latestKey].includes(e.key))paintNews();});
+        // Keep theme at the top of the burger menu, above the native links.
+        menu.prepend(themeRow);
         const inbox=originalLinks.find(a=>/inbox|private messag/i.test(clean(a)));if(inbox)menuLink(inbox);
         {
             const destination=[...originalLinks,...menu.querySelectorAll('a[href]')].find(a=>/^(?:my messages|inbox|private messaging|private messages|messages)(?:\s*\(\d+\))?$/i.test(clean(a)))||inbox;
@@ -1515,6 +1585,7 @@ html.dpc-viewing body {
         if(searchForm)menu.append(searchForm.cloneNode(true));
         const welcome=(document.body.textContent||'').match(/Welcome back[^\r\n]{0,80}/i);
         if(welcome)menu.prepend(make('div','dpc-home-welcome',welcome[0].split(/\(\s*log out/i)[0].trim()));
+        menu.prepend(themeRow);
         for(const a of menu.querySelectorAll('a[href]')){const u=new URL(a.href,location.href);if(u.pathname==='/challenge_index.php'&&['#vote','#submit'].includes(u.hash)){challengeAlertsBind(a,u.hash.slice(1));const group=a.closest('details');if(group){const summary=group.querySelector('summary');if(summary)challengeAlertsBind(summary,'all');}}}
         challengeAlertsPaint();
         // Mark only destinations actually covered by the userscript's @match paths.
