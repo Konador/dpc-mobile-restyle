@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.33
+// @version 6.34
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1393,6 +1393,7 @@ html.dpc-viewing body {
     }
     style.textContent += '#dpc-app [data-dpc-alert]{position:relative}#dpc-app .dpc-challenge-unread::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#e35e75;pointer-events:none;z-index:2}#dpc-app .dpc-home-card.dpc-challenge-unread::after{top:7px;right:7px}#dpc-app .dpc-home-menu-button.dpc-challenge-unread::after{top:5px;right:3px}';
     style.textContent += '#dpc-app .dpc-header-news{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;background:none;color:var(--muted);padding:0}#dpc-app .dpc-header-news svg{width:21px;height:21px}#dpc-app .dpc-header-news.unread{color:var(--accent)}#dpc-app .dpc-header-news.unread .dpc-message-dot{display:block}#dpc-app .dpc-menu-theme-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;color:var(--muted);font-size:13px}#dpc-app .dpc-news-panel{position:fixed;z-index:1003;inset:54px 0 0;margin:0 auto;max-width:680px;overflow-y:auto;overscroll-behavior:contain;background:#111115;padding:20px 20px 32px;box-shadow:0 0 0 100vmax #0008}html.dpc-light #dpc-app .dpc-news-panel{background:#f5f6f8}html.dpc-news-open,html.dpc-news-open body{overflow:hidden!important}#dpc-app .dpc-news-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}#dpc-app .dpc-news-top h2{font:500 32px/1.1 var(--serif);margin:0;font-variation-settings:"opsz" 36;-webkit-text-stroke:.175px currentColor}html.dpc-light #dpc-app .dpc-news-top h2{font-variation-settings:"opsz" 6;-webkit-text-stroke:.35px currentColor}#dpc-app .dpc-news-top button{border:0;background:none;color:inherit;font-size:30px;line-height:1;width:36px;height:36px}#dpc-app .dpc-news-body{font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}#dpc-app .dpc-news-body p{margin:0 0 12px}#dpc-app .dpc-news-body a{color:var(--accent)}';
+    style.textContent += '#dpc-app .dpc-news-panel{padding:20px 18px 36px}#dpc-app .dpc-news-top{margin-bottom:4px;padding-bottom:15px}#dpc-app .dpc-news-top h2{letter-spacing:-.035em}#dpc-app .dpc-news-item{padding:20px 0 22px;border-bottom:1px solid var(--line)}#dpc-app .dpc-news-item:last-child{border-bottom:0}#dpc-app .dpc-news-date{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin-bottom:7px}#dpc-app .dpc-news-headline{font:500 25px/1.14 var(--serif);letter-spacing:-.025em;color:inherit;margin:0 0 9px;padding-left:10px;border-left:2px solid var(--accent);font-optical-sizing:none;font-variation-settings:"opsz" 36;-webkit-text-stroke:.175px currentColor}html.dpc-light #dpc-app .dpc-news-headline{font-variation-settings:"opsz" 6;-webkit-text-stroke:.35px currentColor}#dpc-app .dpc-news-copy{font:14px/1.6 system-ui,sans-serif}#dpc-app .dpc-news-copy a{font-weight:600}#dpc-app .dpc-news-copy p:last-child{margin-bottom:0}';
     function buildSharedMenu() {
         const clean = n => (n?.textContent || '').replace(/\s+/g,' ').trim();
         const originalLinks = [...document.querySelectorAll('a[href]')];
@@ -1530,7 +1531,44 @@ html.dpc-viewing body {
             const identity=bodyText+'|'+[...fragment.querySelectorAll('a[href]')].map(a=>a.href).join('|');
             let hash=2166136261;for(let i=0;i<identity.length;i++)hash=Math.imul(hash^identity.charCodeAt(i),16777619);
             currentNews=(hash>>>0).toString(36);loadedNews=true;
-            newsBody.replaceChildren(fragment);
+            // Recognise native bold headline + date pairs without treating inline bold links as headlines.
+            const heads=[...fragment.querySelectorAll('b,strong')].filter(n=>{
+                if(n.closest('a')||!n.textContent.trim()||n.querySelector('b,strong'))return false;
+                const walker=document.createTreeWalker(fragment,NodeFilter.SHOW_TEXT);
+                let after=false;
+                while(walker.nextNode()){
+                    const t=walker.currentNode;
+                    if(n.contains(t)){after=true;continue;}
+                    if(after&&t.nodeValue.trim())return /^\s*[-–—]\s*(?:[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\s+[A-Za-z]{3,9})/i.test(t.nodeValue);
+                }
+                return false;
+            });
+            if(heads.length){
+                const formatted=document.createDocumentFragment();
+                const prefix=document.createRange();prefix.setStart(fragment,0);prefix.setEndBefore(heads[0]);
+                const intro=prefix.cloneContents();if(intro.textContent.trim())formatted.append(intro);
+                for(let i=0;i<heads.length;i++){
+                    const head=heads[i],range=document.createRange();
+                    range.setStartAfter(head);
+                    if(heads[i+1])range.setEndBefore(heads[i+1]);else range.setEnd(fragment,fragment.childNodes.length);
+                    const content=range.cloneContents();
+                    const walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT);
+                    let date='';
+                    while(walker.nextNode()){
+                        const t=walker.currentNode;if(!t.nodeValue.trim())continue;
+                        const m=t.nodeValue.match(/^\s*[-–—]\s*((?:[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\s+[A-Za-z]{3,9})(?:,?\s+\d{4})?)/i);
+                        if(m){date=m[1];t.nodeValue=t.nodeValue.slice(m[0].length);}break;
+                    }
+                    const item=make('article','dpc-news-item');
+                    if(date)item.append(make('div','dpc-news-date',date));
+                    item.append(make('h3','dpc-news-headline',head.textContent.trim()));
+                    const body=make('div','dpc-news-copy');body.append(content);
+                    // Remove leading empty wrappers and breaks left by the native headline.
+                    const trimStart=node=>{while(node.firstChild){const child=node.firstChild;if(child.nodeType===3&&!child.nodeValue.trim()){child.remove();continue;}if(child.nodeType===1&&child.tagName==='BR'){child.remove();continue;}if(child.nodeType===1&&child.matches('div,span,p')){trimStart(child);if(!child.textContent.trim()&&!child.querySelector('a,img')){child.remove();continue;}}break;}};
+                    trimStart(body);item.append(body);formatted.append(item);
+                }
+                newsBody.replaceChildren(formatted);
+            }else newsBody.replaceChildren(fragment);
             writeKey(latestKey,currentNews);
             if(!readKey(seenKey)||!newsPanel.hidden)writeKey(seenKey,currentNews);
             paintNews();return true;
