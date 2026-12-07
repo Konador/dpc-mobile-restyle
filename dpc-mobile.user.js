@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.30
+// @version 6.31
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -16,6 +16,7 @@
 // @match *://*.dpchallenge.com/challenge_submit.php*
 // @match *://*.dpchallenge.com/challenge_submit_preview.php*
 // @match *://*.dpchallenge.com/challenge_stats.php*
+// @match *://*.dpchallenge.com/challenge_rules.php*
 // @match *://*.dpchallenge.com/forum.php*
 // @match *://*.dpchallenge.com/community_index.php*
 // @match *://*.dpchallenge.com/messaging.php*
@@ -4891,6 +4892,64 @@ html.dpc-viewing body {
         if(softChild)try{parent.dispatchEvent(new Event('dpc-messages-changed'));}catch{}
     }
 
+
+    function buildRules(){
+        const heading=[...document.querySelectorAll('.divider')].find(n=>/^Challenge Rules\s*[-–]/i.test(n.textContent.trim()));
+        const source=document.querySelector('.dokuwiki iframe[src]');
+        const sidebar=[...document.querySelectorAll('table')].find(t=>t.rows.length===2&&t.rows[0].textContent.trim()==='Other Rule Sets');
+        if(!heading||!source||!sidebar)return;
+        const url=new URL(source.src,location.href);
+        if(url.origin!==location.origin||url.pathname!=='/dokuwiki.php')return;
+        const entries=[...sidebar.querySelectorAll('li')].map(li=>({label:li.textContent.trim(),href:li.querySelector('a[href]')?.href})).filter(x=>x.label);
+        if(!entries.length)return;
+        const updated=[...document.querySelectorAll('i')].find(n=>/^Last Updated:/i.test(n.textContent.trim()))?.textContent.trim();
+        const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+        style.textContent += '#dpc-app .dpc-rules-page{max-width:780px;margin:auto;padding:24px 18px 32px}#dpc-app .dpc-rules-kicker{font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}#dpc-app .dpc-rules-title{font:500 clamp(32px,8vw,49px)/1.08 var(--serif);letter-spacing:-.035em;margin:0 0 18px;color:inherit;font-optical-sizing:none;font-variation-settings:"opsz" 36;-webkit-text-stroke:.175px currentColor}html.dpc-light #dpc-app .dpc-rules-title{font-variation-settings:"opsz" 6;-webkit-text-stroke:.35px currentColor}#dpc-app .dpc-rules-nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0 0 18px;border-bottom:1px solid var(--line);scrollbar-width:thin}#dpc-app .dpc-rules-nav>*{flex:0 0 auto;font:600 12px/1.3 system-ui;padding:9px 12px;border:1px solid var(--line);border-radius:5px;white-space:nowrap;color:var(--muted)}#dpc-app .dpc-rules-nav [aria-current=page]{color:var(--accent);border-color:var(--accent)}#dpc-app .dpc-rules-updated{font-size:12px;color:var(--muted);margin:0 0 18px}#dpc-app .dpc-rules-frame{display:block;width:100%;height:800px;border:0;background:transparent}#dpc-app .dpc-rules-open{display:inline-block;font-size:12px;margin-top:14px}';
+        app.innerHTML=header+'<main class="dpc-rules-page"></main>'+footer;
+        const page=$('.dpc-rules-page');
+        page.append(make('div','dpc-rules-kicker','Challenge Rules'));
+        page.append(make('h1','dpc-rules-title',heading.textContent.trim().replace(/^Challenge Rules\s*[-–]\s*/i,'')));
+        const nav=make('nav','dpc-rules-nav');nav.setAttribute('aria-label','Rule sets');
+        for(const entry of entries){
+            const item=make(entry.href?'a':'span','',entry.label.replace(/ Editing$/,''));
+            if(entry.href)item.href=entry.href;else item.setAttribute('aria-current','page');
+            nav.append(item);
+        }
+        page.append(nav);
+        if(updated)page.append(make('p','dpc-rules-updated',updated));
+        const frame=make('iframe','dpc-rules-frame');frame.title=source.title||'Challenge Rules';
+        const direct=make('a','dpc-rules-open','Open original rules document');direct.href=url.href;direct.target='_blank';direct.rel='noopener';
+        page.append(frame,direct);
+        let resizeObserver=null,themeObserver=null,frameStyle=null;
+        const syncTheme=()=>{
+            if(!frameStyle)return;
+            const light=root.classList.contains('dpc-light');
+            frameStyle.textContent=
+                '@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500&display=swap");'+
+                'html{color-scheme:'+(light?'light':'dark')+';height:auto!important;min-height:0!important;overflow-x:hidden!important}'+
+                'html,body{background:transparent!important;color:'+(light?'#24242b':'#f0edf0')+'!important;width:auto!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;font:15px/1.65 system-ui,sans-serif!important;text-size-adjust:100%;-webkit-text-size-adjust:100%;overflow-wrap:anywhere}'+
+                '*,*::before,*::after{box-sizing:border-box} .dokuwiki,.page,.pageId,.level1,.level2,.level3,.level4,.level5{max-width:100%!important;width:auto!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;color:inherit!important;background:transparent!important}'+
+                'h1,h2,h3,h4,h5,h6{font:500 24px/1.2 "Bodoni Moda",Georgia,serif!important;color:inherit!important;letter-spacing:-.02em;margin:26px 0 12px!important;padding:0 0 0 10px!important;border:0!important;border-left:3px solid '+(light?'#526eaf':'#8da5df')+'!important;font-optical-sizing:none;font-variation-settings:"opsz" '+(light?'6':'36')+';-webkit-text-stroke:'+(light?'.35px':'.175px')+' currentColor}'+
+                'h3,h4,h5,h6{font-size:21px!important}p,li,dt,dd,td,th{font-size:15px!important;line-height:1.65!important}p{margin:0 0 12px!important}ul,ol{padding-left:22px!important;margin:8px 0 18px!important}li{margin:5px 0!important}a{color:'+(light?'#526eaf':'#8da5df')+'!important}img,video{max-width:100%!important;height:auto!important}pre{white-space:pre-wrap!important}table{max-width:100%!important}';
+        };
+        frame.addEventListener('load',()=>{
+            resizeObserver?.disconnect();themeObserver?.disconnect();frameStyle=null;
+            try{
+                const doc=frame.contentDocument;if(!doc?.body||!doc.head||doc.location.origin!==location.origin||doc.location.pathname!=='/dokuwiki.php')return;
+                let meta=doc.querySelector('meta[name=viewport]');if(!meta){meta=doc.createElement('meta');meta.name='viewport';doc.head.append(meta);}meta.content='width=device-width, initial-scale=1';
+                frameStyle=doc.createElement('style');doc.head.append(frameStyle);syncTheme();
+                const measure=()=>{const height=Math.ceil(doc.body.getBoundingClientRect().height+4);if(height>8&&Math.abs(frame.getBoundingClientRect().height-height)>2)frame.style.height=height+'px';};
+                if(typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(measure);resizeObserver.observe(doc.body);}
+                themeObserver=new MutationObserver(()=>{syncTheme();requestAnimationFrame(measure);});themeObserver.observe(root,{attributes:true,attributeFilter:['class']});
+                doc.fonts?.ready.then(measure);measure();
+                doc.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;const dest=new URL(a.href,doc.location.href);if(!/^https?:$/.test(dest.protocol))return;if(dest.origin===doc.location.origin&&dest.pathname===doc.location.pathname&&dest.search===doc.location.search&&dest.hash)return;e.preventDefault();browsePage(dest.href);});
+            }catch{frame.style.height='800px';}
+        });
+        $('#dpc-original').onclick=()=>original();mount();
+        frame.src=url.href;
+        const active=nav.querySelector('[aria-current]');if(active)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2);
+    }
+
     document.addEventListener('click',captureGallery,true);
     // Forms must leave staged frames through the normal top-level browser flow.
     if(softChild)document.addEventListener('submit',e=>{
@@ -4909,6 +4968,7 @@ html.dpc-viewing body {
             if(handled)e.preventDefault();
         }else if(softChild){e.preventDefault();openNative(u.href);}
     });
+    if(location.pathname==='/challenge_rules.php'){buildRules();return;}
     if(location.pathname==='/messaging.php'){buildMessages();return;}
     if (isForum) { buildForum(); return; }
     if(location.pathname==='/challenge_stats.php'){buildLiveEntry();return;}
