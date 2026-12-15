@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.37
+// @version 6.38
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1037,6 +1037,9 @@ html.dpc-viewing body {
     display:grid;
     grid-template-columns:repeat(10,minmax(0,1fr));
     margin-top:4px;
+    touch-action:pan-y pinch-zoom;
+    user-select:none;
+    -webkit-touch-callout:none;
 }
 
 #dpc-app .dpc-thumb-vote {
@@ -1062,13 +1065,52 @@ html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
     color:#fff;
 }
 
+#dpc-app .dpc-thumb-vote[data-preview] {
+    background:var(--accent);
+    color:#102537;
+}
+
+html.dpc-light #dpc-app .dpc-thumb-vote[data-preview] {
+    color:#fff;
+}
+
+#dpc-app .dpc-thumb-vote-preview {
+    position:fixed;
+    z-index:1003;
+    transform:translate(-50%,-100%);
+    box-sizing:border-box;
+    display:grid;
+    place-items:center;
+    width:36px;
+    height:37px;
+    border-radius:8px;
+    background:var(--accent);
+    color:#102537;
+    box-shadow:0 4px 16px #0004;
+    font:700 20px/1 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+    pointer-events:none;
+}
+
+#dpc-app .dpc-thumb-vote-preview::after {
+    content:"";
+    position:absolute;
+    top:100%;
+    border:5px solid transparent;
+    border-top-color:var(--accent);
+}
+
+html.dpc-light #dpc-app .dpc-thumb-vote-preview {
+    color:#fff;
+}
+
 #dpc-app .dpc-thumb-vote:focus-visible {
     outline:2px solid var(--accent);
     outline-offset:1px;
 }
 
 @media(hover:hover) {
-    #dpc-app .dpc-thumb-vote[aria-pressed="false"]:hover {
+    #dpc-app .dpc-thumb-vote[aria-pressed="false"]:not([data-preview]):hover {
         background:var(--line);
         color:inherit;
     }
@@ -3148,6 +3190,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
     <div class="dpc-rating-filters"></div>
     <div class="dpc-list-groups"></div>
     <div class="dpc-pagination"></div>
+    <div class="dpc-thumb-vote-preview" aria-hidden="true" hidden></div>
     <p class="dpc-thumb-vote-status" role="status"></p>
     ${footer}
 </div>`;
@@ -3345,14 +3388,113 @@ html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
                 sessionStorage.setItem('dpc-return-list-'+challengeId,location.href);
                 sessionStorage.setItem('dpc-list-scroll-'+challengeId,String(scrollY));
             };
-            card.querySelector('.dpc-thumb-votes').onclick=e=>{
-                const button=e.target.closest('.dpc-thumb-vote');
-                if (button) changeVote(entry.id,Number(button.dataset.score));
-            };
             return card;
         }
 
+        function bindVoteControls() {
+            const groups=$('.dpc-list-groups');
+            const preview=$('.dpc-thumb-vote-preview');
+            let gesture=null;
+            let suppressTouchClick=false;
+
+            function previewScore(x) {
+                const bounds=gesture.row.getBoundingClientRect();
+                const index=clamp(Math.floor((x-bounds.left)/bounds.width*voteScores.length),0,voteScores.length-1);
+                const button=gesture.row.children[index];
+                if (button===gesture.button) return;
+                if (gesture.button) {
+                    gesture.button.removeAttribute('data-preview');
+                    navigator.vibrate?.(8);
+                }
+
+                gesture.button=button;
+                button.setAttribute('data-preview','');
+                const key=button.getBoundingClientRect();
+                preview.textContent=button.dataset.score;
+                preview.style.left=clamp(key.left+key.width/2,20,innerWidth-20)+'px';
+                preview.style.top=(key.top-7)+'px';
+                preview.hidden=false;
+            }
+
+            function endGesture() {
+                if (!gesture) return;
+                const {row,pointerId,button}=gesture;
+                gesture=null;
+                suppressTouchClick=true;
+                preview.hidden=true;
+                button?.removeAttribute('data-preview');
+                if (row.hasPointerCapture(pointerId)) row.releasePointerCapture(pointerId);
+            }
+
+            function isGesture(event) {
+                return gesture?.pointerId===event.pointerId;
+            }
+
+            groups.addEventListener('pointerdown',event=>{
+                if (!event.isPrimary) {
+                    endGesture();
+                    return;
+                }
+                suppressTouchClick=false;
+                if (event.pointerType!=='touch'&&event.pointerType!=='pen') return;
+                const button=event.target.closest('.dpc-thumb-vote');
+                if (!button||button.getAttribute('aria-disabled')==='true'||event.button!==0) return;
+
+                const row=button.parentElement;
+                gesture={pointerId:event.pointerId,row,x:event.clientX,y:event.clientY,sliding:false,button:null};
+                row.setPointerCapture(event.pointerId);
+                previewScore(event.clientX);
+            });
+
+            function adjustGesture(event) {
+                if (!isGesture(event)) return false;
+                const dx=Math.abs(event.clientX-gesture.x);
+                const dy=Math.abs(event.clientY-gesture.y);
+                if (!gesture.sliding&&dy>10&&dy>dx) {
+                    endGesture();
+                    return false;
+                }
+                if (dx>6&&dx>dy) gesture.sliding=true;
+                previewScore(event.clientX);
+                return true;
+            }
+
+            groups.addEventListener('pointermove',adjustGesture);
+            groups.addEventListener('pointerup',event=>{
+                if (!adjustGesture(event)) return;
+                const {row,button}=gesture;
+                const score=Number(button.dataset.score);
+                const id=row.closest('.dpc-vote-card').dataset.id;
+                endGesture();
+                changeVote(id,score);
+            });
+
+            for (const type of ['pointercancel','lostpointercapture']) {
+                groups.addEventListener(type,event=>{if (isGesture(event)) endGesture();});
+            }
+            addEventListener('blur',endGesture);
+            addEventListener('pagehide',endGesture);
+            groups.addEventListener('contextmenu',event=>{if (gesture) event.preventDefault();});
+
+            groups.addEventListener('click',event=>{
+                if (event.detail>0&&suppressTouchClick) {
+                    suppressTouchClick=false;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+                const button=event.target.closest('.dpc-thumb-vote');
+                if (button) changeVote(button.closest('.dpc-vote-card').dataset.id,Number(button.dataset.score));
+            },true);
+
+            // Pagination and regrouping can move a row out from under an active pointer.
+            return endGesture;
+        }
+
+        const cancelVoteGesture=bindVoteControls();
+
         function renderGroups(animatedId=null) {
+            cancelVoteGesture();
             const container=$('.dpc-list-groups');
             const groups=new Map(groupOrder.map(rating=>[rating,[]]));
             for (const entry of entryMap.values()) {
