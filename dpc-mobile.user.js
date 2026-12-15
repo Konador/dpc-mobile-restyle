@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.36
+// @version 6.37
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1035,28 +1035,26 @@ html.dpc-viewing body {
 
 .dpc-thumb-votes {
     display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    gap:3px;
-    margin-top:8px;
+    grid-template-columns:repeat(10,minmax(0,1fr));
+    margin-top:4px;
 }
 
 #dpc-app .dpc-thumb-vote {
     min-width:0;
-    min-height:32px;
+    min-height:26px;
     padding:0;
-    border:1px solid var(--line);
-    border-radius:4px;
+    border:0;
+    border-radius:5px;
     background:transparent;
-    color:inherit;
-    font:600 12px/1 system-ui,sans-serif;
+    color:var(--muted);
+    font:600 clamp(9px,2.5vw,11px)/1 system-ui,sans-serif;
     font-variant-numeric:tabular-nums;
     cursor:pointer;
-    transition:background-color 150ms,border-color 150ms;
+    transition:background-color 150ms,color 150ms;
 }
 
 #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
     background:var(--accent);
-    border-color:var(--accent);
     color:#102537;
 }
 
@@ -1070,8 +1068,9 @@ html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
 }
 
 @media(hover:hover) {
-    #dpc-app .dpc-thumb-vote:hover {
-        border-color:var(--accent);
+    #dpc-app .dpc-thumb-vote[aria-pressed="false"]:hover {
+        background:var(--line);
+        color:inherit;
     }
 }
 
@@ -1100,32 +1099,18 @@ html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
 }
 
 .dpc-thumb-stage {
-    position:relative;
-    aspect-ratio:1;
-    background:#242424;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    overflow:hidden;
-    padding:6px;
-    border:1px solid #ffffff0d;
+    min-height:64px;
 }
 
 #dpc-app .dpc-thumb-stage img {
     display:block!important;
-    width:auto!important;
+    width:100%!important;
     height:auto!important;
-    max-width:100%!important;
-    max-height:100%!important;
+    max-height:clamp(165px,50vw,265px)!important;
     object-fit:contain;
     border:0!important;
     margin:0!important;
-    outline:1px solid #ffffff20;
 }
-
-
-
-
 
 .dpc-thumb-comment {
     position:absolute;
