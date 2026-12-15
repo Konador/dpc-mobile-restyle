@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.35
+// @version 6.36
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -67,6 +67,7 @@ if(!softChild&&softEligible(location.href)){
         if(active){active.frame.remove();active=null;}
         const app=baseApp();if(app){app.style.removeProperty('visibility');app.inert=false;}
         document.documentElement.classList.remove('dpc-soft-active');
+        dispatchEvent(new Event('dpc-soft-resume'));
         requestAnimationFrame(()=>scrollTo(0,y||0));
     }
     function navigate(raw,restore=null){
@@ -488,8 +489,28 @@ html.dpc-viewing body {
     right:12px;
 }
 
-.dpc-overview {
+#dpc-app .dpc-overview {
+    top:12px;
+    bottom:auto;
     left:12px;
+    width:auto;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:0 10px;
+    font:600 12px/1 system-ui,sans-serif;
+}
+
+#dpc-app .dpc-overview svg {
+    width:15px;
+    height:15px;
+}
+
+#dpc-app.dpc-entry-preview-mode .dpc-overview {
+    top:auto;
+    bottom:12px;
+    width:36px;
+    justify-content:center;
 }
 
 .dpc-gallery-status {
@@ -1002,14 +1023,80 @@ html.dpc-viewing body {
 
 .dpc-contact-sheet {
     display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:16px 8px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:20px 12px;
 }
 
 #dpc-app .dpc-thumb-card {
     display:block;
     min-width:0;
     color:#d9d6df;
+}
+
+.dpc-thumb-votes {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:3px;
+    margin-top:8px;
+}
+
+#dpc-app .dpc-thumb-vote {
+    min-width:0;
+    min-height:32px;
+    padding:0;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:transparent;
+    color:inherit;
+    font:600 12px/1 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+    cursor:pointer;
+    transition:background-color 150ms,border-color 150ms;
+}
+
+#dpc-app .dpc-thumb-vote[aria-pressed="true"] {
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#102537;
+}
+
+html.dpc-light #dpc-app .dpc-thumb-vote[aria-pressed="true"] {
+    color:#fff;
+}
+
+#dpc-app .dpc-thumb-vote:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+}
+
+@media(hover:hover) {
+    #dpc-app .dpc-thumb-vote:hover {
+        border-color:var(--accent);
+    }
+}
+
+#dpc-app .dpc-thumb-vote-status {
+    position:fixed;
+    z-index:20;
+    left:50%;
+    bottom:calc(16px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100% - 32px);
+    margin:0;
+    padding:8px 13px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:#19191e;
+    color:#f0edf0;
+    font:12px/1.4 system-ui,sans-serif;
+    text-align:center;
+    pointer-events:none;
+}
+
+#dpc-app .dpc-thumb-vote-status:empty {
+    padding:0;
+    border:0;
 }
 
 .dpc-thumb-stage {
@@ -1084,9 +1171,15 @@ html.dpc-viewing body {
     font-size:12px;
 }
 
-@media(min-width:650px) {
+@media(min-width:500px) {
     .dpc-contact-sheet {
-        grid-template-columns:repeat(5,minmax(0,1fr));
+        grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+}
+
+@media(min-width:720px) {
+    .dpc-contact-sheet {
+        grid-template-columns:repeat(4,minmax(0,1fr));
         gap:20px 12px;
     }
 }
@@ -1340,6 +1433,30 @@ html.dpc-viewing body {
         '/challenge_vote_list.php?CHALLENGE_ID='+encodeURIComponent(id),
         location.origin
     ).href;
+
+    const voteScores = Array.from({length:10},(_,index)=>index+1);
+
+    function nativeRatingLinks(node) {
+        return [...node.querySelectorAll('a.v,a.vs')]
+            .filter(link=>/^(10|[1-9])$/.test(link.textContent.trim()));
+    }
+
+    function recentVotes(challengeId) {
+        try {
+            const votes=JSON.parse(sessionStorage.getItem('dpc-recent-votes-'+challengeId)||'{}');
+            return Object.fromEntries(Object.entries(votes)
+                .filter(([,vote])=>Date.now()-vote.time<300000));
+        } catch { return {}; }
+    }
+
+    function rememberVote(challengeId,id,score) {
+        if (!challengeId||!id) return;
+        const votes=recentVotes(challengeId);
+        votes[id]={score,time:Date.now()};
+        try {
+            sessionStorage.setItem('dpc-recent-votes-'+challengeId,JSON.stringify(votes));
+        } catch {}
+    }
 
     function stats(text) {
         return {
@@ -2985,35 +3102,30 @@ html.dpc-viewing body {
             const divider=table?.previousElementSibling;
             return !!divider?.matches('.divider')&&/you and your team.s photographs/i.test(divider.textContent);
         }
-        const entries = cells.map(cell => {
-            const link = cell.querySelector(
-                'a[href*="challenge_vote_image.php?IMAGE_ID="]'
-            );
+        function parseEntry(cell,base) {
+            const link=cell.querySelector('a[href*="challenge_vote_image.php?IMAGE_ID="]');
+            const photo=cell.querySelector('.dpc-vote-thumbnail-image img[src]');
+            if (!link||!photo) return null;
 
-            const photo = cell.querySelector(
-                '.dpc-vote-thumbnail-image img'
-            );
+            const url=new URL(link.getAttribute('href'),base);
+            const id=url.searchParams.get('IMAGE_ID');
+            if (url.origin!==location.origin||!id) return null;
 
-            if (!link || !photo) return null;
-
-            const selected = cell.querySelector('a.vs');
-            const comment = cell.querySelector(
-                'a[href*="challenge_vote_list_comment.php"] img[src$="/comment.gif"]'
-            );
-
-            const rating = ownTeamEntry(cell)?-1:Number(selected?.textContent.trim()) || 0;
-
+            const ratings=nativeRatingLinks(cell);
+            const comment=cell.querySelector('a[href*="challenge_vote_list_comment.php"] img[src$="/comment.gif"]');
+            const own=ownTeamEntry(cell);
             return {
-                href:link.href,
-                source:photo.currentSrc || photo.src,
-                title:link.querySelector('b')?.textContent.trim()
-                    || link.textContent.trim()
-                    || 'Photograph',
-                rating,
-                commented:!!comment &&
-                    !comment.src.includes('comment_none')
+                id,
+                href:url.href,
+                source:new URL(photo.getAttribute('src'),base).href,
+                title:link.querySelector('b')?.textContent.trim()||link.textContent.trim()||'Photograph',
+                rating:own?-1:Number(ratings.find(a=>a.matches('.vs'))?.textContent.trim())||0,
+                canVote:!own&&ratings.length===voteScores.length,
+                commented:!!comment&&!comment.getAttribute('src').includes('comment_none')
             };
-        }).filter(Boolean);
+        }
+
+        const entries=cells.map(cell=>parseEntry(cell,location.href)).filter(Boolean);
 
         const data = stats(document.body.innerText);
 
@@ -3025,18 +3137,6 @@ html.dpc-viewing body {
 
         const field = name =>
             fields[name]?.textContent.trim() || '';
-
-        const filterLinks = [
-            ...(fields.Filter?.querySelectorAll('a') || [])
-        ];
-
-        const withoutComments = filterLinks.find(a =>
-            /without comments/i.test(a.textContent)
-        )?.href;
-
-        const nativePages = [
-            ...document.querySelectorAll('a')
-        ].filter(a => a.querySelector('img[src*="/images/page/"]'));
 
         const currentFilter = new URL(location.href)
             .searchParams.get('filter');
@@ -3063,6 +3163,7 @@ html.dpc-viewing body {
     <div class="dpc-rating-filters"></div>
     <div class="dpc-list-groups"></div>
     <div class="dpc-pagination"></div>
+    <p class="dpc-thumb-vote-status" role="status"></p>
     ${footer}
 </div>`;
 
@@ -3113,125 +3214,207 @@ html.dpc-viewing body {
 
 
         /* V3.0 — Complete challenge index */
-        const entryMap = new Map(entries.map(e=>[e.href,e]));
-        const pageQueue = [listURL(challengeId)];
-        const visitedPages = new Set();
-        const BATCH = 24;
-        let visibleLimit = BATCH;
-        let activeRating = null;
-        let indexing = true;
-        let indexFailed = false;
-
-        const stateKey = 'dpc-gallery-state-'+challengeId;
+        const entryMap=new Map(entries.map(entry=>[entry.id,entry]));
+        const groupOrder=[0,10,9,8,7,6,5,4,3,2,1,-1];
+        const BATCH=24;
+        let visibleLimit=BATCH;
+        let activeRating=null;
+        let indexing=false;
+        let refreshRequested=false;
+        let indexFailed=false;
+        let savingId=null;
+        let statusTimer;
+        const votesDuringIndex=new Set();
+        const movedCards=new Set();
+        const unconfirmedVotes=new Set();
+        const stateKey='dpc-gallery-state-'+challengeId;
 
         function rememberGallery() {
-            sessionStorage.setItem(stateKey,JSON.stringify({
-                mode,activeRating,visibleLimit
-            }));
+            sessionStorage.setItem(stateKey,JSON.stringify({mode,activeRating,visibleLimit}));
         }
 
-        function enqueuePages(doc,base) {
+        function applyRecentVotes() {
+            for (const [id,vote] of Object.entries(recentVotes(challengeId))) {
+                const entry=entryMap.get(id);
+                if (entry&&entry.rating>=0&&id!==savingId) entry.rating=vote.score;
+            }
+        }
+
+        function enqueuePages(doc,base,pageQueue,visitedPages) {
             for (const a of doc.querySelectorAll('a')) {
                 if (!a.querySelector('img[src*="/images/page/"]')) continue;
                 try {
-                    const u = new URL(a.getAttribute('href'),base);
-                    if (u.origin!==location.origin ||
-                        u.pathname!=='/challenge_vote_list.php' ||
-                        u.searchParams.get('CHALLENGE_ID')!==String(challengeId)) continue;
+                    const u=new URL(a.getAttribute('href'),base);
+                    if (u.origin!==location.origin||
+                        u.pathname!=='/challenge_vote_list.php'||
+                        u.searchParams.get('CHALLENGE_ID')!==challengeId) continue;
                     u.searchParams.delete('filter');
                     u.hash='';
-                    if (!visitedPages.has(u.href) &&
-                        !pageQueue.includes(u.href)) pageQueue.push(u.href);
+                    if (!visitedPages.has(u.href)&&!pageQueue.includes(u.href)) pageQueue.push(u.href);
                 } catch {}
             }
         }
 
         async function buildIndex() {
+            if (indexing) {
+                refreshRequested=true;
+                return;
+            }
+
+            indexing=true;
+            indexFailed=false;
+            votesDuringIndex.clear();
+            const pageQueue=[listURL(challengeId)];
+            const visitedPages=new Set();
+            const freshEntries=new Map();
+            let freshStats;
             try {
                 while (pageQueue.length) {
-                    const url = pageQueue.shift();
-                    if (visitedPages.has(url)) continue;
+                    const url=pageQueue.shift();
                     visitedPages.add(url);
-
-                    const response = await backgroundFetch(url,{
-                        credentials:'same-origin'
+                    const response=await backgroundFetch(url,{
+                        credentials:'same-origin',cache:'no-store'
                     });
                     if (!response.ok) throw new Error('Page unavailable');
 
-                    const doc = new DOMParser().parseFromString(
-                        await response.text(),'text/html'
-                    );
+                    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+                    const found=[...doc.querySelectorAll('.dpc-vote-thumbnail-cell')]
+                        .map(cell=>parseEntry(cell,response.url)).filter(Boolean);
+                    if (!found.length&&entryMap.size) throw new Error('Challenge page unavailable');
+                    if (!freshStats) freshStats=stats(doc.body.textContent.replace(/\s+/g,' '));
 
-                    const found = doc.querySelectorAll('.dpc-vote-thumbnail-cell');
-
-                    if (!found.length &&
-                        !doc.querySelector('a[href*="challenge_vote_image.php"]')) {
-                        throw new Error('Challenge page unavailable');
-                    }
-
-                    for (const cell of found) {
-                        const link = cell.querySelector('a[href*="challenge_vote_image.php?IMAGE_ID="]');
-                        const photo = cell.querySelector('.dpc-vote-thumbnail-image img');
-                        if (!link || !photo) continue;
-
-                        const href = new URL(link.getAttribute('href'),response.url).href;
-                        const selected = cell.querySelector('a.vs');
-                        const comment = cell.querySelector('a[href*="challenge_vote_list_comment.php"] img[src$="/comment.gif"]');
-
-                        entryMap.set(href,{
-                            href,
-                            source:new URL(photo.getAttribute('src'),response.url).href,
-                            title:link.querySelector('b')?.textContent.trim()
-                                || link.textContent.trim() || 'Photograph',
-                            rating:ownTeamEntry(cell)?-1:Number(selected?.textContent.trim())||0,
-                            commented:!!comment &&
-                                !comment.getAttribute('src').includes('comment_none')
-                        });
-                    }
-
-                    enqueuePages(doc,response.url);
-                    entries.splice(0,entries.length,...entryMap.values());
+                    for (const entry of found) freshEntries.set(entry.id,entry);
+                    enqueuePages(doc,response.url,pageQueue,visitedPages);
                 }
+
+                // A page fetched before an inline vote can still contain the old score.
+                for (const id of votesDuringIndex) {
+                    if (entryMap.has(id)) freshEntries.set(id,entryMap.get(id));
+                }
+                if (savingId&&entryMap.has(savingId)) freshEntries.set(savingId,entryMap.get(savingId));
+                entryMap.clear();
+                for (const [id,entry] of freshEntries) entryMap.set(id,entry);
+                if (!votesDuringIndex.size&&savingId===null&&freshStats?.progress) showStats(freshStats);
             } catch (error) {
+                for (const [id,entry] of freshEntries) {
+                    if (!entryMap.has(id)) entryMap.set(id,entry);
+                }
                 indexFailed=true;
                 console.warn('DPC gallery index:',error);
             } finally {
                 indexing=false;
                 renderGroups();
                 restoreGalleryScroll();
+                if (refreshRequested) {
+                    refreshRequested=false;
+                    buildIndex();
+                }
             }
         }
 
-        function renderGroups() {
+        function announceVote(message,clear=true) {
+            const status=$('.dpc-thumb-vote-status');
+            clearTimeout(statusTimer);
+            status.textContent=message;
+            if (clear) statusTimer=setTimeout(()=>{status.textContent='';},3000);
+        }
+
+        function updateCard(card,entry) {
+            const link=card.querySelector('.dpc-thumb-card');
+            link.href=entry.href;
+            const img=link.querySelector('img');
+            if (img.src!==entry.source) img.src=entry.source;
+            img.alt=entry.title;
+            link.querySelector('.dpc-thumb-title').textContent=entry.title;
+            link.querySelector('.dpc-thumb-comment').hidden=!entry.commented;
+
+            const controls=card.querySelector('.dpc-thumb-votes');
+            controls.hidden=!entry.canVote;
+            controls.setAttribute('aria-label','Rate '+entry.title);
+            controls.setAttribute('aria-busy',String(entry.id===savingId));
+            for (const button of controls.children) {
+                button.setAttribute('aria-pressed',String(Number(button.dataset.score)===entry.rating));
+                button.setAttribute('aria-disabled',String(savingId!==null||unconfirmedVotes.has(entry.id)));
+            }
+        }
+
+        function createCard(entry) {
+            const card=document.createElement('article');
+            card.className='dpc-vote-card';
+            card.dataset.id=entry.id;
+            card.innerHTML=`
+                <a class="dpc-thumb-card">
+                    <div class="dpc-thumb-stage"><img loading="lazy" decoding="async"></div>
+                    <div class="dpc-thumb-title"></div>
+                    <span class="dpc-thumb-comment">${commentIcon}<span>Commented</span></span>
+                </a>
+                <div class="dpc-thumb-votes" role="group">
+                    ${voteScores.map(score=>`<button type="button" class="dpc-thumb-vote" data-score="${score}">${score}</button>`).join('')}
+                </div>`;
+            card.querySelector('a').onclick=e=>{
+                if (savingId!==null) {
+                    e.preventDefault();
+                    return;
+                }
+                rememberGallery();
+                sessionStorage.setItem('dpc-return-list-'+challengeId,location.href);
+                sessionStorage.setItem('dpc-list-scroll-'+challengeId,String(scrollY));
+            };
+            card.querySelector('.dpc-thumb-votes').onclick=e=>{
+                const button=e.target.closest('.dpc-thumb-vote');
+                if (button) changeVote(entry.id,Number(button.dataset.score));
+            };
+            return card;
+        }
+
+        function renderGroups(animatedId=null) {
             const container=$('.dpc-list-groups');
-
-            const filtered=entries.filter(e=>
-                activeRating!==null ? e.rating===activeRating :
-                mode==='unrated' ? e.rating===0 :
-                mode==='comments' ? e.rating!==-1&&!e.commented : true
-            );
-
-            const ordered=[0,10,9,8,7,6,5,4,3,2,1,-1]
-                .flatMap(r=>filtered.filter(e=>e.rating===r));
-
-            const shown=ordered.slice(0,visibleLimit);
-            const wanted=new Set(shown.map(e=>e.href));
-
-            for (const card of container.querySelectorAll('.dpc-thumb-card')) {
-                if (!wanted.has(card.href)) card.remove();
+            const groups=new Map(groupOrder.map(rating=>[rating,[]]));
+            for (const entry of entryMap.values()) {
+                const matches=activeRating!==null ? entry.rating===activeRating :
+                    mode==='unrated' ? entry.rating===0 :
+                    mode==='comments' ? entry.rating!==-1&&!entry.commented : true;
+                if (matches) groups.get(entry.rating)?.push(entry);
             }
 
+            const ordered=[...groups.values()].flat();
+            const wanted=new Set(ordered.slice(0,visibleLimit).map(entry=>entry.id));
+            for (const entry of ordered) {
+                if (movedCards.has(entry.id)) wanted.add(entry.id);
+            }
+            const cards=new Map([...container.querySelectorAll('.dpc-vote-card')]
+                .map(card=>[card.dataset.id,card]));
+            const positions=new Map();
+            let departingCard;
+            const focus=app.contains(document.activeElement)?document.activeElement:null;
+            const animate=animatedId!==null&&!reducedMotion.matches;
+            if (animate) {
+                for (const card of cards.values()) {
+                    const rect=card.getBoundingClientRect();
+                    card.getAnimations().forEach(animation=>animation.cancel());
+                    if (card.dataset.id===animatedId||(rect.bottom>0&&rect.top<innerHeight)) {
+                        positions.set(card,rect);
+                    }
+                    if (card.dataset.id===animatedId&&rect.bottom>0&&rect.top<innerHeight) {
+                        departingCard=card.cloneNode(true);
+                    }
+                }
+            }
+
+            for (const [id,card] of cards) {
+                if (!wanted.has(id)) card.remove();
+            }
             container.querySelector('.dpc-empty')?.remove();
 
-            for (const rating of [0,10,9,8,7,6,5,4,3,2,1,-1]) {
-                const group=shown.filter(e=>e.rating===rating);
-                let section=container.querySelector('[data-group="'+rating+'"]');
-
-                if (!group.length) {
+            const sections=[...container.querySelectorAll('[data-group]')];
+            let sectionIndex=0;
+            for (const [rating,group] of groups) {
+                const shown=group.filter(entry=>wanted.has(entry.id));
+                let section=sections.find(section=>Number(section.dataset.group)===rating);
+                if (!shown.length) {
                     section?.remove();
                     continue;
                 }
-
                 if (!section) {
                     section=document.createElement('section');
                     section.className='dpc-list-group';
@@ -3241,60 +3424,160 @@ html.dpc-viewing body {
 
                 section.querySelector('.dpc-group-name').innerHTML=
                     rating===-1?"You and your team's <em>photographs</em>":rating?'Rated <em>'+rating+'</em>':'Unrated';
-
-                const count=filtered.filter(e=>e.rating===rating).length;
                 section.querySelector('.dpc-group-count').textContent=
-                    count+(count===1?' photo':' photos');
+                    group.length+(group.length===1?' photo':' photos');
 
                 const sheet=section.querySelector('.dpc-contact-sheet');
-                const existing=new Map([...sheet.children].map(c=>[c.href,c]));
-
-                for (const entry of group) {
-                    let card=existing.get(entry.href);
-                    if (!card) {
-                        card=document.createElement('a');
-                        card.className='dpc-thumb-card';
-                        card.href=entry.href;
-                        card.innerHTML='<div class="dpc-thumb-stage"><img loading="lazy" decoding="async">'+
-                            '</div><div class="dpc-thumb-title"></div>';
-                        const img=card.querySelector('img');
-                        img.src=entry.source;
-                        img.alt=entry.title;
-                        card.querySelector('.dpc-thumb-title').textContent=entry.title;
-
-                        card.onclick=()=>{
-                            rememberGallery();
-                            sessionStorage.setItem('dpc-return-list-'+challengeId,listURL(challengeId));
-                            sessionStorage.setItem('dpc-list-scroll-'+challengeId,String(scrollY));
-                        };
-                    }
-                    card.querySelector('.dpc-thumb-comment')?.remove();
-                    if(entry.commented){
-                        const badge=document.createElement('span');
-                        badge.className='dpc-thumb-comment';
-                        badge.innerHTML=commentIcon+'<span>Commented</span>';
-                        card.append(badge);
-                    }
-                    sheet.append(card);
-                }
-
-                container.append(section);
+                shown.forEach((entry,index)=>{
+                    const card=cards.get(entry.id)||createCard(entry);
+                    updateCard(card,entry);
+                    const next=sheet.children[index];
+                    if (card!==next) sheet.insertBefore(card,next||null);
+                });
+                const next=container.children[sectionIndex++];
+                if (section!==next) container.insertBefore(section,next||null);
             }
 
-            if (!shown.length) {
+            if (!wanted.size) {
                 const empty=document.createElement('div');
                 empty.className='dpc-empty';
                 empty.textContent=indexing?'Finding photographs…':'No matching photographs.';
                 container.append(empty);
             }
 
-            sentinel.dataset.more=String(shown.length<ordered.length);
+            for (const [card,before] of positions) {
+                const after=card.isConnected?card.getBoundingClientRect():null;
+                if (card.dataset.id===animatedId&&departingCard&&
+                    (!after||after.bottom<=0||after.top>=innerHeight)) {
+                    departingCard.inert=true;
+                    departingCard.setAttribute('aria-hidden','true');
+                    departingCard.className='dpc-vote-card-ghost';
+                    Object.assign(departingCard.style,{
+                        position:'fixed',pointerEvents:'none',zIndex:'2',
+                        left:before.left+'px',top:before.top+'px',width:before.width+'px'
+                    });
+                    app.append(departingCard);
+                    const direction=after&&after.top<before.top?-1:1;
+                    departingCard.animate([
+                        {opacity:1,transform:'none'},
+                        {opacity:0,transform:`translateY(${direction*28}px) scale(.96)`}
+                    ],{duration:220,easing:'ease-out'}).finished.then(()=>departingCard.remove());
+                }
+                if (!after) continue;
+                const x=before.left-after.left;
+                const y=before.top-after.top;
+                if (!x&&!y) continue;
+                const close=Math.abs(y)<innerHeight*.7;
+                card.animate([
+                    {transform:`translate(${close?x:0}px,${close?y:12}px)`,opacity:close?1:.4},
+                    {transform:'none',opacity:1}
+                ],{duration:320,easing:'cubic-bezier(.2,.75,.25,1)'});
+            }
+            if (focus&&document.activeElement!==focus) {
+                const activeFilter=app.querySelector('.dpc-rating-filter.active,.dpc-filter.active');
+                (focus.isConnected?focus:activeFilter)?.focus({preventScroll:true});
+            }
+            const hasMore=wanted.size<ordered.length;
+            sentinel.dataset.more=String(hasMore);
             sentinel.textContent=indexing?'Loading challenge…':
                 indexFailed?'Some pages could not be loaded. Refresh to retry.':
-                shown.length<ordered.length?'Loading more photographs…':'';
+                hasMore?'Loading more photographs…':'';
             sentinel.hidden=!sentinel.textContent;
-
             updateFilterButtons();
+        }
+
+        async function saveOverviewVote(id,challengeId,score) {
+            const engine=document.createElement('div');
+            engine.id='dpc-engine';
+            engine.setAttribute('aria-hidden','true');
+            const frame=document.createElement('iframe');
+            frame.tabIndex=-1;
+            frame.title='Native DPChallenge voting';
+            const url=imageURL(id);
+            let submitted=false;
+
+            try {
+                await new Promise(resolve=>{
+                    const timer=setTimeout(finish,15000);
+                    function finish() {
+                        clearTimeout(timer);
+                        frame.removeEventListener('load',load);
+                        resolve();
+                    }
+                    function load() {
+                        try {
+                            const current=new URL(frame.contentWindow.location.href);
+                            if (current.protocol==='about:') return;
+                            if (submitted) return finish();
+
+                            const doc=frame.contentDocument;
+                            if (current.origin!==location.origin||current.pathname!=='/challenge_vote_image.php'||
+                                current.searchParams.get('IMAGE_ID')!==id||
+                                doc?.forms.frmVote?.elements.CHALLENGE_ID?.value!==challengeId) return finish();
+
+                            const links=nativeRatingLinks(doc);
+                            const link=links.find(a=>a.textContent.trim()===String(score));
+                            if (!link||links.length!==voteScores.length) return finish();
+
+                            submitted=true;
+                            link.click();
+                        } catch { finish(); }
+                    }
+
+                    frame.addEventListener('load',load);
+                    frame.src=url;
+                    engine.append(frame);
+                    document.body.append(engine);
+                });
+
+                if (!submitted) return {};
+
+                // Native votes may advance to the next photo or redirect to the overview.
+                // Read the voted photo directly to verify the result without repeating the write.
+                const response=await interactiveFetch(url,{credentials:'same-origin',cache:'no-store'},true);
+                if (!response.ok) return {uncertain:true};
+                const current=new URL(response.url);
+                const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+                if (current.origin!==location.origin||current.pathname!=='/challenge_vote_image.php'||
+                    current.searchParams.get('IMAGE_ID')!==id||
+                    doc.forms.frmVote?.elements.CHALLENGE_ID?.value!==challengeId) return {uncertain:true};
+
+                const links=nativeRatingLinks(doc);
+                if (links.length!==voteScores.length) return {uncertain:true};
+                return {
+                    score:Number(links.find(a=>a.matches('.vs'))?.textContent.trim())||0,
+                    stats:stats(doc.body.textContent.replace(/\s+/g,' '))
+                };
+            } catch {
+                return {uncertain:submitted};
+            } finally {
+                engine.remove();
+            }
+        }
+
+        async function changeVote(id,score) {
+            const entry=entryMap.get(id);
+            if (savingId!==null||unconfirmedVotes.has(id)||!entry?.canVote||entry.rating===score) return;
+            const previous=entry.rating;
+            savingId=id;
+            votesDuringIndex.add(id);
+            movedCards.add(id);
+            entry.rating=score;
+            renderGroups(id);
+            announceVote('Saving '+score+' / 10…',false);
+
+            const result=await saveOverviewVote(id,challengeId,score);
+            savingId=null;
+            votesDuringIndex.add(id);
+            entry.rating=result.score??previous;
+            if (result.score!==undefined) rememberVote(challengeId,id,result.score);
+            if (result.stats?.progress) showStats(result.stats);
+            if (result.uncertain) unconfirmedVotes.add(id);
+            renderGroups(entry.rating===score?null:id);
+
+            if (result.score===score) announceVote('Rated '+score+' / 10');
+            else if (result.uncertain) announceVote('Save could not be confirmed. Refresh to check your vote.',false);
+            else announceVote('Vote could not be saved. Try again.',false);
         }
 
         let mode = currentFilter === '-1' ? 'comments' : 'all';
@@ -3330,6 +3613,7 @@ html.dpc-viewing body {
             mode=nextMode;
             activeRating=rating;
             visibleLimit=BATCH;
+            movedCards.clear();
             rememberGallery();
             renderGroups();
             const filters=$('.dpc-list-filters');
@@ -3368,7 +3652,18 @@ html.dpc-viewing body {
 
         $('#dpc-original').onclick=()=>original();
 
+        function refreshOverview() {
+            sessionStorage.removeItem('dpc-list-scroll-'+challengeId);
+            applyRecentVotes();
+            renderGroups();
+            buildIndex();
+        }
+
+        addEventListener('pageshow',event=>{if(event.persisted)refreshOverview();});
+        addEventListener('dpc-soft-resume',refreshOverview);
+        applyRecentVotes();
         mount();
+        buildIndex();
         renderGroups();
 
         const moreObserver=new IntersectionObserver(records=>{
@@ -3381,7 +3676,6 @@ html.dpc-viewing body {
         },{rootMargin:'400px 0px'});
 
         moreObserver.observe(sentinel);
-        buildIndex();
 
     }
 
@@ -5130,10 +5424,7 @@ html.dpc-viewing body {
 
         const links = [...doc.querySelectorAll('a')];
 
-        const ratings = links.filter(a =>
-            a.matches('.v,.vs') &&
-            /^(10|[1-9])$/.test(a.textContent.trim())
-        );
+        const ratings=nativeRatingLinks(doc);
 
         if (ratings.length !== 10) return null;
 
@@ -5334,8 +5625,8 @@ html.dpc-viewing body {
     <span class="dpc-gallery-status" hidden></span>
 
     <button class="dpc-stage-button dpc-overview"
-            aria-label="Challenge overview">
-        ${gridIcon}
+            type="button">
+        ${gridIcon}<span>Back to overview</span>
     </button>
 
     <button class="dpc-stage-button dpc-expand"
@@ -5929,6 +6220,7 @@ html.dpc-viewing body {
                     done=true;
                     cleanup();
                     dirty=false;
+                    if (score!==null) rememberVote(p.challengeId,p.id,score);
 
                     if (after) {
                         after();
@@ -5958,7 +6250,10 @@ html.dpc-viewing body {
                 done=true;
                 cleanup();
 
-                if (score!==null) await sleep(180);
+                if (score!==null) {
+                    rememberVote(p.challengeId,p.id,score);
+                    await sleep(180);
+                }
                 if(finalVote&&!stay){dirty=false;browsePage(listURL(p.challengeId));return;}
 
                 const actualDirection=updated.id===p.id
