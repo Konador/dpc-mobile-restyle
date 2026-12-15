@@ -11,12 +11,12 @@ A free, unofficial, mobile-first restyle of [DPChallenge](https://www.dpchalleng
 - Puts current submission scores prominently on the homepage, with support for multiple entries and in-place score refreshes.
 - Presents challenge results, open challenges and voting information in a mobile-friendly editorial layout.
 - Adds swipe navigation through challenge results and photographer galleries, full-screen viewing and pinch-to-zoom.
-- Restyles voting, commenting, challenge entry and preview pages, results, profiles, forums and private messaging.
+- Restyles voting, commenting, challenge entry and preview pages, results, profiles, forums, private messaging and the sign-in page.
 - Adds 1–10 voting controls to the vote overview and a labelled return button on individual photographs.
 - Opens an inline comment editor on results photographs, using DPChallenge's existing form to post.
 - Provides responsive contact sheets, image preloading, light and dark themes and an option to view the original website.
 
-Voting, comments, messages and submissions use DPChallenge's existing functionality and your existing account. The script changes more than CSS: it also uses JavaScript to rearrange pages, fetch relevant DPC content and improve navigation. It does not change the competition rules or how DPChallenge calculates scores.
+Voting, comments, messages, submissions and sign-in use DPChallenge's existing functionality and your existing account. The script changes more than CSS: it also uses JavaScript to rearrange pages, fetch relevant DPC content and improve navigation. It does not change the competition rules or how DPChallenge calculates scores.
 
 Mobile viewing is a convenience, not a recommendation to judge photographs on a small screen. Fine detail, colour and composition may be easier to assess on a larger, suitably calibrated display. You can use the restyle simply to check scores or browse, and continue voting on your computer.
 
@@ -51,7 +51,7 @@ Tampermonkey itself may request broad browser permissions because it supports ma
 
 | Setting | Meaning |
 | --- | --- |
-| `@match` | Restricts normal script execution to specified DPChallenge pages, including its homepage, galleries, challenges, forums, profiles and messaging. It is not configured to run across unrelated websites. |
+| `@match` | Restricts normal script execution to specified DPChallenge pages, including its homepage, galleries, challenges, forums, profiles, messaging and sign-in. It is not configured to run across unrelated websites. |
 | `@grant none` | Requests no additional privileged Tampermonkey APIs. Ordinary JavaScript can still access and modify the page and make browser-permitted requests. |
 | `@require` | Loads the Lottie animation library, pinned to version 5.12.2, from cdnjs. |
 | `@updateURL` / `@downloadURL` | Points to this public GitHub repository for script updates. |

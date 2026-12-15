@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.39
+// @version 6.40
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -20,6 +20,7 @@
 // @match *://*.dpchallenge.com/forum.php*
 // @match *://*.dpchallenge.com/community_index.php*
 // @match *://*.dpchallenge.com/messaging.php*
+// @match *://*.dpchallenge.com/login.php*
 // @require https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js
 // @grant none
 // @run-at document-start
@@ -162,7 +163,7 @@ function revealPage(){
 }
 const bootTimeout=setTimeout(revealPage,8000);
 function nativeSourceButton(){
-    if(softChild||!document.body||document.getElementById('dpc-native-source'))return;
+    if(softChild||location.pathname==='/login.php'||!document.body||document.getElementById('dpc-native-source'))return;
     const button=document.createElement('button');button.id='dpc-native-source';button.type='button';button.textContent='Copy page HTML';
     button.style.cssText='display:block;margin:16px auto;padding:10px 16px;border:1px solid #777;border-radius:6px;background:#eee;color:#222;font:14px system-ui,sans-serif;cursor:pointer';
     button.onclick=async()=>{const clone=document.documentElement.cloneNode(true);clone.querySelector('#dpc-native-source')?.remove();const html=clone.outerHTML;try{await navigator.clipboard.writeText(html);button.textContent='HTML copied';}catch{const t=document.createElement('textarea');t.value=html;t.style.cssText='display:block;width:95%;height:180px;margin:auto';button.after(t);t.select();button.textContent='Select and copy HTML below';}};
@@ -5301,6 +5302,188 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     }
 
 
+    function buildLogin() {
+        const form=document.forms.namedItem('frmLogin');
+        if (!form||form.method!=='post') return;
+        const action=new URL(form.action,location.href);
+        if (action.origin!==location.origin||action.pathname!=='/login.php') return;
+
+        const username=form.querySelector('input[name="USERNAME"][type="text"]');
+        const password=form.querySelector('input[name="PASSWORD"][type="password"]');
+        const submit=form.querySelector('input[type="submit"],button[type="submit"]');
+        if (!username||!password||!submit) return;
+
+        const cancel=form.querySelector('input[type="button"][value="Cancel"]');
+        const hidden=[...form.querySelectorAll('input[type="hidden"]')];
+        const recovery=form.querySelector('a[href$="login_help.php"]');
+        const register=form.querySelector('a[href$="register.php"]');
+        const notices=[...form.parentElement.querySelectorAll('.error,[role="alert"],font[color="red"]')]
+            .map(node=>node.textContent.trim()).filter(Boolean);
+
+        style.textContent += `
+            #dpc-app .dpc-login {
+                --dpc-login-surface:#19191e;
+                --dpc-login-button-text:#111115;
+                box-sizing:border-box;
+                max-width:460px;
+                margin:clamp(24px,8vh,80px) auto;
+                padding:0 20px;
+            }
+            html.dpc-light #dpc-app .dpc-login {
+                --dpc-login-surface:#fff;
+                --dpc-login-button-text:#fff;
+            }
+            #dpc-app .dpc-login h1 {
+                margin:0 0 24px;
+                padding-left:12px;
+                border-left:3px solid var(--accent);
+                font:500 clamp(36px,9vw,48px)/1 var(--serif),Georgia,serif;
+                letter-spacing:-.035em;
+            }
+            html.dpc-light #dpc-app .dpc-login h1 {
+                font-variation-settings:"opsz" 12;
+                -webkit-text-stroke:.35px currentColor;
+            }
+            #dpc-app .dpc-login form {display:grid;gap:14px;margin:0}
+            #dpc-app .dpc-login-field {display:grid;gap:6px;font-weight:600}
+            #dpc-app .dpc-login-field input {
+                box-sizing:border-box;
+                width:100%;
+                min-height:44px;
+                padding:9px 12px;
+                border:1px solid var(--line);
+                border-radius:6px;
+                background:var(--dpc-login-surface);
+                color:inherit;
+                font:400 16px/1.4 system-ui,sans-serif;
+            }
+            #dpc-app .dpc-login-options {
+                display:grid;
+                gap:2px;
+            }
+            #dpc-app .dpc-login-option {
+                display:flex;
+                align-items:center;
+                gap:9px;
+                min-height:34px;
+                color:var(--muted);
+            }
+            #dpc-app .dpc-login-option input {
+                flex:none;
+                width:16px;
+                height:16px;
+                margin:0;
+                accent-color:var(--accent);
+            }
+            #dpc-app .dpc-login-actions {
+                display:flex;
+                flex-wrap:wrap;
+                gap:8px;
+            }
+            #dpc-app .dpc-login-actions input,
+            #dpc-app .dpc-login-actions button {
+                min-height:44px;
+                padding:8px 18px;
+                border:1px solid var(--line);
+                border-radius:6px;
+                background:transparent;
+                color:var(--accent);
+                font:600 14px/1.3 system-ui,sans-serif;
+                cursor:pointer;
+            }
+            #dpc-app .dpc-login-actions .dpc-login-primary {
+                flex:1;
+                border-color:var(--accent);
+                background:var(--accent);
+                color:var(--dpc-login-button-text);
+            }
+            #dpc-app .dpc-login :is(input,button,a):focus-visible {
+                outline:2px solid var(--accent);
+                outline-offset:2px;
+            }
+            #dpc-app .dpc-login-links {
+                display:flex;
+                flex-wrap:wrap;
+                justify-content:space-between;
+                gap:10px;
+                margin-top:18px;
+            }
+            #dpc-app .dpc-login-links a {
+                color:var(--accent);
+                text-decoration:underline;
+                text-underline-offset:3px;
+            }
+            #dpc-app .dpc-login-error {
+                padding:10px 12px;
+                border-left:3px solid #d4777e;
+                background:var(--dpc-login-surface);
+                overflow-wrap:anywhere;
+            }
+        `;
+
+        app.innerHTML=header+`<section class="dpc-login">
+            <h1>Log <em>in</em></h1>
+            <div class="dpc-login-links"></div>
+        </section>`+footer;
+
+        function labelled(control,text,className,id) {
+            const label=document.createElement('label');
+            label.className=className;
+            control.id ||= id;
+            label.htmlFor=control.id;
+            label.append(text);
+            if (control.type==='checkbox') label.prepend(control);
+            else label.append(control);
+            return label;
+        }
+
+        username.autocomplete='username';
+        username.autocapitalize='none';
+        username.spellcheck=false;
+        password.autocomplete='current-password';
+        const fields=[[username,'Username','dpc-login-username'],[password,'Password','dpc-login-password']]
+            .map(([control,text,id])=>{
+                control.removeAttribute('style');
+                return labelled(control,text,'dpc-login-field',id);
+            });
+
+        const options=document.createElement('div');
+        options.className='dpc-login-options';
+        for (const [name,label] of [['SAVE_PASSWORD','Stay signed in on this device'],['SAVE_USERNAME','Remember my username']]) {
+            const checkbox=form.querySelector('input[type="checkbox"][name="'+name+'"]');
+            if (checkbox) options.append(labelled(checkbox,label,'dpc-login-option','dpc-login-'+name.toLowerCase()));
+        }
+
+        const actions=document.createElement('div');
+        actions.className='dpc-login-actions';
+        submit.classList.add('dpc-login-primary');
+        actions.append(submit);
+        if (cancel) actions.append(cancel);
+
+        // Keep the native form, fields, validation, cookie handlers and return destination.
+        form.replaceChildren(...hidden,...fields);
+        if (options.children.length) form.append(options);
+        form.append(actions);
+
+        const links=$('.dpc-login-links');
+        for (const [link,text] of [[recovery,'Forgot your password?'],[register,'Create an account']]) {
+            if (link) {
+                link.textContent=text;
+                links.append(link);
+            }
+        }
+        if (notices.length) {
+            const error=document.createElement('p');
+            error.className='dpc-login-error';
+            error.setAttribute('role','alert');
+            error.textContent=[...new Set(notices)].join(' ');
+            links.before(error);
+        }
+        links.before(form);
+        $('#dpc-original').onclick=()=>original();
+        mount();
+    }
+
     function buildMessages(){
         const action=new URLSearchParams(location.search).get('action')||'';
         const heading=[...document.querySelectorAll('.divider')].find(n=>/Private Messaging/i.test(n.textContent)&&!/^(?:Private Messaging)$/i.test(n.textContent.trim()))||[...document.querySelectorAll('.divider')].find(n=>/Private Messaging/i.test(n.textContent));
@@ -5524,6 +5707,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     });
     if(location.pathname==='/challenge_rules.php'){buildRules();return;}
     if(location.pathname==='/messaging.php'){buildMessages();return;}
+    if(location.pathname==='/login.php'){buildLogin();return;}
     if (isForum) { buildForum(); return; }
     if(location.pathname==='/challenge_stats.php'){buildLiveEntry();return;}
     if (isSubmit) { buildSubmission(); return; }
