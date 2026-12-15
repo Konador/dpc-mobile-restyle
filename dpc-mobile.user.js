@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.43
+// @version 6.44
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1186,12 +1186,11 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 
 .dpc-thumb-stage {
     min-height:64px;
-    padding-top:6px;
 }
 
 #dpc-app .dpc-thumb-stage img {
     display:block!important;
-    border-radius:3px;
+    border-radius:8px 8px 0 0;
     width:100%!important;
     height:auto!important;
     max-height:clamp(165px,50vw,265px)!important;
