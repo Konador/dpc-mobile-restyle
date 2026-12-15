@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.42
+// @version 6.43
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1024,15 +1024,31 @@ html.dpc-viewing body {
 
 .dpc-contact-sheet {
     display:grid;
-    align-items:end;
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:20px 12px;
 }
 
+:is(.dpc-vote-card,.dpc-vote-card-ghost) {
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    border-radius:8px;
+    background:#1a1b22;
+}
+
+html.dpc-light :is(.dpc-vote-card,.dpc-vote-card-ghost) {
+    background:#e9edf3;
+}
+
 #dpc-app .dpc-thumb-card {
     display:block;
+    flex:1;
     min-width:0;
     color:#d9d6df;
+}
+
+.dpc-thumb-caption {
+    padding:0 8px 8px;
 }
 
 @supports (grid-template-rows:subgrid) {
@@ -1046,7 +1062,7 @@ html.dpc-viewing body {
         grid-template-rows:subgrid;
         align-self:stretch;
         min-width:0;
-        padding-bottom:20px;
+        margin-bottom:20px;
     }
 
     #dpc-app .dpc-vote-card > .dpc-thumb-card {
@@ -1063,7 +1079,8 @@ html.dpc-viewing body {
 .dpc-thumb-votes {
     display:grid;
     grid-template-columns:repeat(10,minmax(0,1fr));
-    margin-top:4px;
+    padding:3px 0;
+    border-top:1px solid var(--line);
     touch-action:pan-y pinch-zoom;
     user-select:none;
     -webkit-touch-callout:none;
@@ -1169,10 +1186,12 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 
 .dpc-thumb-stage {
     min-height:64px;
+    padding-top:6px;
 }
 
 #dpc-app .dpc-thumb-stage img {
     display:block!important;
+    border-radius:3px;
     width:100%!important;
     height:auto!important;
     max-height:clamp(165px,50vw,265px)!important;
