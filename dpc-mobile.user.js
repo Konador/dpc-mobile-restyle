@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.48
+// @version 6.49
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -489,7 +489,6 @@ html.dpc-viewing body {
 #dpc-app .dpc-overview {
     display:inline-flex;
     align-items:center;
-    align-self:flex-start;
     gap:6px;
     min-height:24px;
     flex-shrink:0;
@@ -531,8 +530,8 @@ html.dpc-viewing body {
 }
 
 .dpc-info {
-    height:144px;
-    padding:12px 20px 10px;
+    height:132px;
+    padding:8px 20px 8px;
     display:flex;
     flex-direction:column;
     justify-content:space-between;
@@ -545,14 +544,16 @@ html.dpc-viewing body {
     display:flex;
     justify-content:space-between;
     align-items:center;
+    gap:12px;
+    flex-shrink:0;
     font-size:9px;
     letter-spacing:1.7px;
     text-transform:uppercase;
     color:var(--muted);
 }
 
-.dpc-edition {
-    color:var(--accent);
+.dpc-number {
+    flex-shrink:0;
 }
 
 #dpc-app .dpc-title {
@@ -591,16 +592,6 @@ html.dpc-viewing body {
 
 .dpc-title .indent {
     padding-left:7%;
-}
-
-#dpc-app .dpc-challenge {
-    font:9px/1.3 system-ui!important;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    color:var(--muted);
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
 }
 
 .dpc-controls {
@@ -1331,8 +1322,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     style.textContent += "\n/* V2.8 — Balanced dark-mode typography */\nhtml.dpc-mobile:not(.dpc-light) #dpc-app .dpc-title,\nhtml.dpc-mobile:not(.dpc-light) #dpc-app .dpc-list-title,\nhtml.dpc-mobile:not(.dpc-light) #dpc-app .dpc-group-name {\n    font-optical-sizing: none !important;\n    font-variation-settings: \"opsz\" 36 !important;\n    -webkit-text-stroke: 0.175px currentColor;\n}\n";
     style.textContent += "\n/* V3.0 — Infinite contact sheet */\n.dpc-infinite-sentinel {\n    padding:24px 8px;\n    text-align:center;\n    font-size:10px;\n    letter-spacing:1px;\n    color:var(--muted);\n}\n.dpc-infinite-sentinel[hidden] {\n    display:none!important;\n}\n#dpc-app .dpc-rating-filter {\n    width:100%;\n    padding:0;\n    cursor:pointer;\n}\n";
     style.textContent += "\n/* V3.2 — Stable title layout */\n#dpc-app .dpc-title {\n    width:100%;\n    min-width:0;\n    align-self:stretch;\n}\n#dpc-app .dpc-title-line {\n    flex-shrink:0;\n    max-width:100%;\n    overflow-wrap:anywhere;\n}\n#dpc-app .dpc-title-part {\n    max-width:100%;\n    overflow-wrap:anywhere;\n}\n";
-    style.textContent += "\n/* V3.3 — Reserve space around editorial titles */\n#dpc-app .dpc-kicker,\n#dpc-app .dpc-challenge {\n    flex-shrink:0;\n}\n#dpc-app .dpc-challenge {\n    min-height:12px;\n}\n#dpc-app .dpc-title {\n    margin-block:5px!important;\n    line-height:1.02!important;\n}\n";
-    style.textContent += "\n/* V3.4 — Simplified challenge typography */\n#dpc-app .dpc-info {\n    height:156px;\n}\n#dpc-app .dpc-kicker {\n    gap:12px;\n    flex-shrink:0;\n}\n#dpc-app .dpc-edition {\n    min-width:0;\n    overflow:hidden;\n    text-overflow:ellipsis;\n    white-space:nowrap;\n}\n#dpc-app .dpc-number {\n    flex-shrink:0;\n}\n#dpc-app .dpc-challenge,\n#dpc-app .dpc-list-edition {\n    display:none!important;\n}\n#dpc-app .dpc-title {\n    margin-block:6px!important;\n}\n";
+    style.textContent += "#dpc-app .dpc-list-edition{display:none!important}#dpc-app .dpc-title{margin-block:6px!important;line-height:1.02!important}";
     style.textContent += "\n.dpc-home{max-width:900px;margin:auto;padding:20px 18px}\n.dpc-home-welcome{color:var(--muted);font-size:12px;margin-bottom:22px}\n.dpc-home section{margin-bottom:34px}\n#dpc-app .dpc-home h2{font:500 32px/1.1 var(--serif);letter-spacing:-.04em;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--accent);color:inherit}\n.dpc-home h2 em{color:var(--accent)}\n.dpc-home-card{padding:15px 0;border-bottom:1px solid var(--line)}\n#dpc-app .dpc-home-card h3{font:500 24px/1.15 var(--serif);margin:0 0 8px;color:inherit}\n.dpc-home-meta{font-size:11px;color:var(--muted);line-height:1.6;white-space:pre-line}\n.dpc-home-progress{height:3px;background:var(--line);margin:12px 0}\n.dpc-home-progress i{display:block;height:100%;background:var(--accent)}\n#dpc-app .dpc-home-action{display:inline-block;padding:9px 14px;border:1px solid var(--accent);border-radius:5px;margin-top:10px;font-size:12px;color:var(--accent)}\n#dpc-app .dpc-home-more,#dpc-app .dpc-home-menu-button{background:none;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:9px 12px}\n.dpc-home-more{margin-top:14px}\n.dpc-home-menu{padding:16px 18px;border-bottom:1px solid var(--line)}\n.dpc-home-menu a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}\n.dpc-home-menu form{margin:12px 0}\n.dpc-home-winners{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}\n.dpc-home-winners a{min-width:0;font-size:10px;overflow-wrap:anywhere}\n.dpc-home-winners a:first-child{grid-column:1/-1;font-size:14px}\n.dpc-home-winners img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#242424;padding:5px;border:0}\n.dpc-home-winners a:first-child img{aspect-ratio:4/3}\n.dpc-home-winners a:nth-child(1) img{border-bottom:3px solid #668cda}\n.dpc-home-winners a:nth-child(2) img{border-bottom:3px solid #d45a65}\n.dpc-home-winners a:nth-child(3) img{border-bottom:3px solid #e4c45c}\n.dpc-home-thread{display:block;padding:12px 0;border-bottom:1px solid var(--line)}\n.dpc-home-thread small{display:block;color:var(--muted);margin-top:5px}\n";
     style.textContent += "\n#dpc-app .dpc-home h2{font:500 25px/1.2 var(--serif);letter-spacing:-.02em;border-bottom:1px solid var(--line)}\n#dpc-app .dpc-home h2 em{color:inherit;font-style:normal}\nhtml.dpc-light #dpc-app .dpc-home :is(h2,h3){font-optical-sizing:none;font-variation-settings:\"opsz\" 6;-webkit-text-stroke:.35px currentColor}\nhtml.dpc-mobile:not(.dpc-light) #dpc-app .dpc-home :is(h2,h3){font-optical-sizing:none;font-variation-settings:\"opsz\" 36;-webkit-text-stroke:.175px currentColor}\n#dpc-app .dpc-home-winners .dpc-winning-photo{border:0}\n#dpc-app .dpc-home-winners .dpc-ribbon{display:inline-block;width:14px;height:18px;vertical-align:middle;margin-right:5px;padding:0;background:none;aspect-ratio:auto;object-fit:contain;border:0}\n.dpc-home-winners svg{vertical-align:middle;margin-right:5px}\n";
     style.textContent += "\n.dpc-home-winners .dpc-winner-tile{min-width:0}\n.dpc-home-winners .dpc-winner-tile:first-child{grid-column:1/-1}\n#dpc-app .dpc-home-winners .dpc-winner-tile>a{display:block;grid-column:auto;font-size:10px}\n#dpc-app .dpc-home-winners .dpc-winner-tile:first-child>a{font-size:14px}\n#dpc-app .dpc-home-winners .dpc-winner-tile:not(:first-child) .dpc-winning-photo{aspect-ratio:1}\n#dpc-app .dpc-home-winners .dpc-winner-tile .dpc-winner-author{color:var(--muted);font-weight:400;margin-top:4px;font-size:11px;overflow-wrap:anywhere}\n#dpc-app .dpc-home-winners .dpc-winner-tile:first-child .dpc-winner-author{font-size:13px}\n";
@@ -6001,16 +5991,14 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 </div>
 
 <div class="dpc-info">
-    <a class="dpc-overview">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
-        <span>${isPreview?'Back to entry':'Back to overview'}</span>
-    </a>
     <div class="dpc-kicker">
-        <span class="dpc-edition"></span>
+        <a class="dpc-overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
+            <span>${isPreview?'Back to entry':'Back to overview'}</span>
+        </a>
         <span class="dpc-number"></span>
     </div>
     <h1 class="dpc-title"></h1>
-    <a class="dpc-challenge"></a>
 </div>
 
 <section class="dpc-controls">
@@ -6316,25 +6304,13 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     }
 
     function update(direction=0) {
-        $('.dpc-edition').textContent =
-            current.challenge &&
-            !/editing challenge/i.test(current.challenge)
-                ? current.challenge : 'Challenge';
-
         $('.dpc-number').textContent=
             Number.isFinite(current.index)
                 ? String(current.index+1).padStart(2,'0')+
                     (current.progress?' / '+current.progress[2]:'')
                 : '';
 
-        $('.dpc-challenge').textContent=isPreview?'Entry preview · '+current.edition:current.challenge;
-
         typeset(direction);
-
-        if (current.challengeId) {
-            $('.dpc-challenge').href=isPreview?new URL('/challenge_submit.php?CHALLENGE_ID='+encodeURIComponent(current.challengeId),location.origin).href:listURL(current.challengeId);
-        }
-
         $('.dpc-overview').href=overviewDestination();
 
         $('.dpc-current-score').textContent=current.selected
@@ -6763,7 +6739,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     /* Return to the contact sheet */
 
     function overviewDestination() {
-        if (isPreview) return $('.dpc-challenge').href;
+        if (isPreview) return new URL('/challenge_submit.php?CHALLENGE_ID='+encodeURIComponent(current.challengeId),location.origin).href;
 
         const fallback=listURL(current.challengeId);
         const saved=sessionStorage.getItem('dpc-return-list-'+current.challengeId);
