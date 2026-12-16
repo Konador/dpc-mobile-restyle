@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.46
+// @version 6.47
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1077,9 +1077,14 @@ html.dpc-light :is(.dpc-vote-card,.dpc-vote-card-ghost) {
     grid-template-columns:repeat(10,minmax(0,1fr));
     padding:3px 0;
     border-top:1px solid var(--line);
-    touch-action:pan-y pinch-zoom;
+    touch-action:none;
+    touch-action:pinch-zoom;
     user-select:none;
     -webkit-touch-callout:none;
+}
+
+.dpc-thumb-votes:has([aria-disabled="true"]) {
+    touch-action:pan-y pinch-zoom;
 }
 
 #dpc-app .dpc-thumb-vote {
@@ -3487,41 +3492,45 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                 if (!button||button.getAttribute('aria-disabled')==='true'||event.button!==0) return;
 
                 const row=button.parentElement;
-                gesture={pointerId:event.pointerId,row,x:event.clientX,y:event.clientY,sliding:false,button:null};
+                gesture={
+                    pointerId:event.pointerId,row,x:event.clientX,y:event.clientY,
+                    scrollTop:scrollY,direction:null,button:null
+                };
                 row.setPointerCapture(event.pointerId);
                 previewScore(event.clientX);
             });
 
-            function trackDirection(x,y) {
-                if (gesture.sliding) return true;
-                const dx=Math.abs(x-gesture.x);
-                const dy=Math.abs(y-gesture.y);
-                if (dy>10&&dy>dx) {
-                    endGesture();
-                    return false;
-                }
-                if (dx>6&&dx>dy) gesture.sliding=true;
-                return true;
-            }
-
             function adjustGesture(event) {
-                if (!isGesture(event)||!trackDirection(event.clientX,event.clientY)) return false;
-                previewScore(event.clientX);
-                return true;
-            }
+                if (!isGesture(event)) return;
 
-            // Keep native scrolling for vertical starts, then block it once the score drag locks horizontally.
-            groups.addEventListener('touchmove',event=>{
-                if (!gesture||event.touches.length!==1) return;
-                const touch=event.touches[0];
-                if (trackDirection(touch.clientX,touch.clientY)&&gesture.sliding&&event.cancelable) {
-                    event.preventDefault();
+                if (!gesture.direction) {
+                    const dx=Math.abs(event.clientX-gesture.x);
+                    const dy=Math.abs(event.clientY-gesture.y);
+                    if (dx>6&&dx>=dy) gesture.direction='horizontal';
+                    else if (dy>10&&dy>dx) {
+                        gesture.direction='vertical';
+                        preview.hidden=true;
+                        gesture.button.removeAttribute('data-preview');
+                    }
                 }
-            },{passive:false});
+
+                // The browser cannot pan a gesture started on the score strip.
+                // A vertical swipe there still moves the page without casting a vote.
+                if (gesture.direction==='vertical') {
+                    scrollTo({top:gesture.scrollTop+gesture.y-event.clientY,behavior:'instant'});
+                } else {
+                    previewScore(event.clientX);
+                }
+            }
 
             groups.addEventListener('pointermove',adjustGesture);
             groups.addEventListener('pointerup',event=>{
-                if (!adjustGesture(event)) return;
+                if (!isGesture(event)) return;
+                adjustGesture(event);
+                if (gesture.direction==='vertical') {
+                    endGesture();
+                    return;
+                }
                 const {row,button}=gesture;
                 const score=Number(button.dataset.score);
                 const id=row.closest('.dpc-vote-card').dataset.id;
