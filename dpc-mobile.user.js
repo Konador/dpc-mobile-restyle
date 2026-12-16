@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.45
+// @version 6.46
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -3492,18 +3492,32 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                 previewScore(event.clientX);
             });
 
-            function adjustGesture(event) {
-                if (!isGesture(event)) return false;
-                const dx=Math.abs(event.clientX-gesture.x);
-                const dy=Math.abs(event.clientY-gesture.y);
-                if (!gesture.sliding&&dy>10&&dy>dx) {
+            function trackDirection(x,y) {
+                if (gesture.sliding) return true;
+                const dx=Math.abs(x-gesture.x);
+                const dy=Math.abs(y-gesture.y);
+                if (dy>10&&dy>dx) {
                     endGesture();
                     return false;
                 }
                 if (dx>6&&dx>dy) gesture.sliding=true;
+                return true;
+            }
+
+            function adjustGesture(event) {
+                if (!isGesture(event)||!trackDirection(event.clientX,event.clientY)) return false;
                 previewScore(event.clientX);
                 return true;
             }
+
+            // Keep native scrolling for vertical starts, then block it once the score drag locks horizontally.
+            groups.addEventListener('touchmove',event=>{
+                if (!gesture||event.touches.length!==1) return;
+                const touch=event.touches[0];
+                if (trackDirection(touch.clientX,touch.clientY)&&gesture.sliding&&event.cancelable) {
+                    event.preventDefault();
+                }
+            },{passive:false});
 
             groups.addEventListener('pointermove',adjustGesture);
             groups.addEventListener('pointerup',event=>{
