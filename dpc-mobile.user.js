@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.49
+// @version 6.50
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -1036,6 +1036,13 @@ html.dpc-light :is(.dpc-vote-card,.dpc-vote-card-ghost) {
     flex:1;
     min-width:0;
     color:#d9d6df;
+    touch-action:manipulation;
+}
+
+#dpc-app .dpc-thumb-card,
+#dpc-app .dpc-thumb-stage img {
+    transform:none!important;
+    scale:none!important;
 }
 
 .dpc-thumb-caption {
@@ -2242,7 +2249,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
         document.body.append(app);
         root.classList.add('dpc-mobile');
         let pressedLink=null,loadingLink=null,feedbackTimer=null,pressPoint=null;
-        const linkFrom=e=>{const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||a.matches('.dpc-brand,.dpc-home-hero'))return null;const u=new URL(a.href,location.href);return /^https?:$/.test(u.protocol)?a:null;};
+        const linkFrom=e=>{const a=e.target.closest?.('a[href]');if(!a||!app.contains(a)||a.matches('.dpc-brand,.dpc-home-hero,.dpc-thumb-card'))return null;const u=new URL(a.href,location.href);return /^https?:$/.test(u.protocol)?a:null;};
         function releaseLink(){pressedLink?.classList.remove('dpc-link-pressed');pressedLink=null;pressPoint=null;}
         function clearLinkFeedback(){releaseLink();loadingLink?.classList.remove('dpc-link-loading');loadingLink=null;clearTimeout(feedbackTimer);}
         app.addEventListener('pointerdown',e=>{releaseLink();if(!e.isPrimary||e.button!==0)return;const a=linkFrom(e);if(a){pressedLink=a;pressPoint={x:e.clientX,y:e.clientY};a.classList.add('dpc-link-pressed');}},true);
@@ -3637,7 +3644,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                     const direction=after&&after.top<before.top?-1:1;
                     departingCard.animate([
                         {opacity:1,transform:'none'},
-                        {opacity:0,transform:`translateY(${direction*28}px) scale(.96)`}
+                        {opacity:0,transform:`translateY(${direction*28}px)`}
                     ],{duration:220,easing:'ease-out'}).finished.then(()=>departingCard.remove());
                 }
                 if (!after) continue;
