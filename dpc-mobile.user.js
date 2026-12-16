@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.47
+// @version 6.48
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -435,7 +435,6 @@ html.dpc-viewing body {
 .dpc-slide {
     flex:0 0 33.333333%;
     height:100%;
-    padding:12px;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -445,12 +444,9 @@ html.dpc-viewing body {
 
 #dpc-app .dpc-slide img {
     display:block!important;
-    width:auto!important;
-    height:auto!important;
-    max-width:100%!important;
-    max-height:100%!important;
+    width:100%!important;
+    height:100%!important;
     object-fit:contain;
-    outline:1px solid #ffffff30;
     border:0!important;
     margin:0!important;
     padding:0!important;
@@ -491,27 +487,31 @@ html.dpc-viewing body {
 }
 
 #dpc-app .dpc-overview {
-    top:12px;
-    bottom:auto;
-    left:12px;
-    width:auto;
-    display:flex;
+    display:inline-flex;
     align-items:center;
-    gap:7px;
-    padding:0 10px;
-    font:600 12px/1 system-ui,sans-serif;
+    align-self:flex-start;
+    gap:6px;
+    min-height:24px;
+    flex-shrink:0;
+    color:var(--accent);
+    font-size:10px;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+    text-underline-offset:3px;
+}
+
+#dpc-app .dpc-overview:is(:hover,:focus-visible) {
+    text-decoration:underline;
+}
+
+#dpc-app .dpc-overview[aria-disabled="true"] {
+    opacity:.55;
 }
 
 #dpc-app .dpc-overview svg {
-    width:15px;
-    height:15px;
-}
-
-#dpc-app.dpc-entry-preview-mode .dpc-overview {
-    top:auto;
-    bottom:12px;
-    width:36px;
-    justify-content:center;
+    width:13px;
+    height:13px;
+    flex:none;
 }
 
 .dpc-gallery-status {
@@ -1332,7 +1332,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     style.textContent += "\n/* V3.0 — Infinite contact sheet */\n.dpc-infinite-sentinel {\n    padding:24px 8px;\n    text-align:center;\n    font-size:10px;\n    letter-spacing:1px;\n    color:var(--muted);\n}\n.dpc-infinite-sentinel[hidden] {\n    display:none!important;\n}\n#dpc-app .dpc-rating-filter {\n    width:100%;\n    padding:0;\n    cursor:pointer;\n}\n";
     style.textContent += "\n/* V3.2 — Stable title layout */\n#dpc-app .dpc-title {\n    width:100%;\n    min-width:0;\n    align-self:stretch;\n}\n#dpc-app .dpc-title-line {\n    flex-shrink:0;\n    max-width:100%;\n    overflow-wrap:anywhere;\n}\n#dpc-app .dpc-title-part {\n    max-width:100%;\n    overflow-wrap:anywhere;\n}\n";
     style.textContent += "\n/* V3.3 — Reserve space around editorial titles */\n#dpc-app .dpc-kicker,\n#dpc-app .dpc-challenge {\n    flex-shrink:0;\n}\n#dpc-app .dpc-challenge {\n    min-height:12px;\n}\n#dpc-app .dpc-title {\n    margin-block:5px!important;\n    line-height:1.02!important;\n}\n";
-    style.textContent += "\n/* V3.4 — Simplified challenge typography */\n#dpc-app .dpc-info {\n    height:132px;\n}\n#dpc-app .dpc-kicker {\n    gap:12px;\n    flex-shrink:0;\n}\n#dpc-app .dpc-edition {\n    min-width:0;\n    overflow:hidden;\n    text-overflow:ellipsis;\n    white-space:nowrap;\n}\n#dpc-app .dpc-number {\n    flex-shrink:0;\n}\n#dpc-app .dpc-challenge,\n#dpc-app .dpc-list-edition {\n    display:none!important;\n}\n#dpc-app .dpc-title {\n    margin-block:6px!important;\n}\n";
+    style.textContent += "\n/* V3.4 — Simplified challenge typography */\n#dpc-app .dpc-info {\n    height:156px;\n}\n#dpc-app .dpc-kicker {\n    gap:12px;\n    flex-shrink:0;\n}\n#dpc-app .dpc-edition {\n    min-width:0;\n    overflow:hidden;\n    text-overflow:ellipsis;\n    white-space:nowrap;\n}\n#dpc-app .dpc-number {\n    flex-shrink:0;\n}\n#dpc-app .dpc-challenge,\n#dpc-app .dpc-list-edition {\n    display:none!important;\n}\n#dpc-app .dpc-title {\n    margin-block:6px!important;\n}\n";
     style.textContent += "\n.dpc-home{max-width:900px;margin:auto;padding:20px 18px}\n.dpc-home-welcome{color:var(--muted);font-size:12px;margin-bottom:22px}\n.dpc-home section{margin-bottom:34px}\n#dpc-app .dpc-home h2{font:500 32px/1.1 var(--serif);letter-spacing:-.04em;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--accent);color:inherit}\n.dpc-home h2 em{color:var(--accent)}\n.dpc-home-card{padding:15px 0;border-bottom:1px solid var(--line)}\n#dpc-app .dpc-home-card h3{font:500 24px/1.15 var(--serif);margin:0 0 8px;color:inherit}\n.dpc-home-meta{font-size:11px;color:var(--muted);line-height:1.6;white-space:pre-line}\n.dpc-home-progress{height:3px;background:var(--line);margin:12px 0}\n.dpc-home-progress i{display:block;height:100%;background:var(--accent)}\n#dpc-app .dpc-home-action{display:inline-block;padding:9px 14px;border:1px solid var(--accent);border-radius:5px;margin-top:10px;font-size:12px;color:var(--accent)}\n#dpc-app .dpc-home-more,#dpc-app .dpc-home-menu-button{background:none;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:9px 12px}\n.dpc-home-more{margin-top:14px}\n.dpc-home-menu{padding:16px 18px;border-bottom:1px solid var(--line)}\n.dpc-home-menu a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}\n.dpc-home-menu form{margin:12px 0}\n.dpc-home-winners{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}\n.dpc-home-winners a{min-width:0;font-size:10px;overflow-wrap:anywhere}\n.dpc-home-winners a:first-child{grid-column:1/-1;font-size:14px}\n.dpc-home-winners img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#242424;padding:5px;border:0}\n.dpc-home-winners a:first-child img{aspect-ratio:4/3}\n.dpc-home-winners a:nth-child(1) img{border-bottom:3px solid #668cda}\n.dpc-home-winners a:nth-child(2) img{border-bottom:3px solid #d45a65}\n.dpc-home-winners a:nth-child(3) img{border-bottom:3px solid #e4c45c}\n.dpc-home-thread{display:block;padding:12px 0;border-bottom:1px solid var(--line)}\n.dpc-home-thread small{display:block;color:var(--muted);margin-top:5px}\n";
     style.textContent += "\n#dpc-app .dpc-home h2{font:500 25px/1.2 var(--serif);letter-spacing:-.02em;border-bottom:1px solid var(--line)}\n#dpc-app .dpc-home h2 em{color:inherit;font-style:normal}\nhtml.dpc-light #dpc-app .dpc-home :is(h2,h3){font-optical-sizing:none;font-variation-settings:\"opsz\" 6;-webkit-text-stroke:.35px currentColor}\nhtml.dpc-mobile:not(.dpc-light) #dpc-app .dpc-home :is(h2,h3){font-optical-sizing:none;font-variation-settings:\"opsz\" 36;-webkit-text-stroke:.175px currentColor}\n#dpc-app .dpc-home-winners .dpc-winning-photo{border:0}\n#dpc-app .dpc-home-winners .dpc-ribbon{display:inline-block;width:14px;height:18px;vertical-align:middle;margin-right:5px;padding:0;background:none;aspect-ratio:auto;object-fit:contain;border:0}\n.dpc-home-winners svg{vertical-align:middle;margin-right:5px}\n";
     style.textContent += "\n.dpc-home-winners .dpc-winner-tile{min-width:0}\n.dpc-home-winners .dpc-winner-tile:first-child{grid-column:1/-1}\n#dpc-app .dpc-home-winners .dpc-winner-tile>a{display:block;grid-column:auto;font-size:10px}\n#dpc-app .dpc-home-winners .dpc-winner-tile:first-child>a{font-size:14px}\n#dpc-app .dpc-home-winners .dpc-winner-tile:not(:first-child) .dpc-winning-photo{aspect-ratio:1}\n#dpc-app .dpc-home-winners .dpc-winner-tile .dpc-winner-author{color:var(--muted);font-weight:400;margin-top:4px;font-size:11px;overflow-wrap:anywhere}\n#dpc-app .dpc-home-winners .dpc-winner-tile:first-child .dpc-winner-author{font-size:13px}\n";
@@ -1438,7 +1438,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     </button>
 </footer>`;
 
-    style.textContent += "#dpc-app.dpc-entry-preview-mode .dpc-navigation,#dpc-app.dpc-entry-preview-mode .dpc-actions{display:none!important}#dpc-app.dpc-entry-preview-mode .dpc-overview{font:600 20px system-ui}";
+    style.textContent += "#dpc-app.dpc-entry-preview-mode .dpc-navigation,#dpc-app.dpc-entry-preview-mode .dpc-actions{display:none!important}";
     style.textContent += "#dpc-app .dpc-home-vote-status{display:flex;flex-wrap:wrap;gap:6px 12px}#dpc-app .dpc-home-comment-status{font-size:inherit}#dpc-app .dpc-home-progress[hidden]{display:none!important}";
     style.textContent += "#dpc-app .dpc-home-vote-card .dpc-home-progress{position:relative;overflow:hidden}#dpc-app .dpc-home-vote-card .dpc-home-progress i{position:absolute;left:0;top:0;height:100%;transition:width .25s ease}#dpc-app .dpc-home-vote-card .dpc-home-progress .dpc-home-comment-fill{background:#d4ac58;z-index:1}";
     style.textContent += "#dpc-app .dpc-auto-continue{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 10px;font:400 11px/1.4 system-ui;color:var(--muted);cursor:pointer}#dpc-app .dpc-auto-continue input{width:14px;height:14px;margin:0;accent-color:var(--accent)}#dpc-app .dpc-auto-continue[hidden]{display:none!important}";
@@ -1469,15 +1469,6 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
         <div class="dpc-fill"></div>
     </div>
 </div>`;
-
-    const gridIcon = `
-<svg viewBox="0 0 24 24" fill="none"
-     stroke="currentColor" stroke-width="1.5">
-    ${Array.from({length:9},(_,i)=>
-        `<rect x="${2+(i%3)*7}" y="${2+Math.floor(i/3)*7}"
-         width="6" height="6" rx=".5"/>`
-    ).join('')}
-</svg>`;
 
     const expandIcon = `
 <svg viewBox="0 0 24 24" fill="none"
@@ -6003,11 +5994,6 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 
     <span class="dpc-gallery-status" hidden></span>
 
-    <button class="dpc-stage-button dpc-overview"
-            type="button">
-        ${gridIcon}<span>Back to overview</span>
-    </button>
-
     <button class="dpc-stage-button dpc-expand"
             aria-label="Enlarge photograph">
         ${expandIcon}
@@ -6015,6 +6001,10 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 </div>
 
 <div class="dpc-info">
+    <a class="dpc-overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
+        <span>${isPreview?'Back to entry':'Back to overview'}</span>
+    </a>
     <div class="dpc-kicker">
         <span class="dpc-edition"></span>
         <span class="dpc-number"></span>
@@ -6101,7 +6091,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     autoContinue.onchange=()=>localStorage.setItem('dpc-auto-continue',autoContinue.checked?'1':'0');
     if(isPreview)autoContinue.closest('label').hidden=true;
 
-    if(isPreview){app.classList.add('dpc-entry-preview-mode');$('.dpc-overview').innerHTML='←';$('.dpc-overview').setAttribute('aria-label','Back to entry');$('.dpc-navigation').hidden=true;$('.dpc-actions').hidden=true;$('#dpc-submit-comment').textContent='Preview only';}
+    if(isPreview){app.classList.add('dpc-entry-preview-mode');$('.dpc-navigation').hidden=true;$('.dpc-actions').hidden=true;$('#dpc-submit-comment').textContent='Preview only';}
 
     function status(s='') {
         $('.dpc-gallery-status').textContent = s;
@@ -6118,7 +6108,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
         $('#dpc-submit-comment').disabled=v||!current.comment||!dirty||!(current.next||current.prev);
         $('#dpc-favourite').disabled=v;
         $('#dpc-report').disabled=v;
-        $('.dpc-overview').disabled=v;
+        $('.dpc-overview').setAttribute('aria-disabled',String(v));
     }
 
     function tabs() {
@@ -6344,6 +6334,8 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
         if (current.challengeId) {
             $('.dpc-challenge').href=isPreview?new URL('/challenge_submit.php?CHALLENGE_ID='+encodeURIComponent(current.challengeId),location.origin).href:listURL(current.challengeId);
         }
+
+        $('.dpc-overview').href=overviewDestination();
 
         $('.dpc-current-score').textContent=current.selected
             ? current.selected+' / 10'
@@ -6770,35 +6762,31 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
 
     /* Return to the contact sheet */
 
+    function overviewDestination() {
+        if (isPreview) return $('.dpc-challenge').href;
+
+        const fallback=listURL(current.challengeId);
+        const saved=sessionStorage.getItem('dpc-return-list-'+current.challengeId);
+        if (saved) {
+            try {
+                const url=new URL(saved);
+                if (url.origin===location.origin&&url.pathname==='/challenge_vote_list.php'&&
+                    url.searchParams.get('CHALLENGE_ID')===String(current.challengeId)) return url.href;
+            } catch {}
+        }
+        return fallback;
+    }
+
     $('.dpc-overview').onclick=e=>{
-        e.stopPropagation();
-        if(isPreview){browsePage($('.dpc-challenge').href);return;}
+        if (busy||!current.challengeId) {
+            e.preventDefault();
+            return;
+        }
+        if (e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+        e.preventDefault();
 
-        if (busy||!current.challengeId) return;
-
-        const go=()=>{
-            const saved=sessionStorage.getItem(
-                'dpc-return-list-'+current.challengeId
-            );
-
-            let destination=listURL(current.challengeId);
-
-            if (saved) {
-                try {
-                    const u=new URL(saved);
-
-                    if (
-                        u.origin===location.origin &&
-                        u.pathname==='/challenge_vote_list.php' &&
-                        u.searchParams.get('CHALLENGE_ID')===
-                            String(current.challengeId)
-                    ) destination=u.href;
-                } catch {}
-            }
-
-            browsePage(destination);
-        };
-
+        const destination=overviewDestination();
+        const go=()=>browsePage(destination);
         if (dirty) {
             if (current.next) {
                 nativeAction(current.next,{
