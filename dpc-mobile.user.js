@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.51
+// @version 6.52
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -35,7 +35,8 @@ if(top!==self){
     try{softChild=parent===top&&parent.__dpcSoftAccept?.(window,window.name)===true;}catch{}
     if(!softChild)return;
 }
-const softPaths=new Set(['/','/index.php','/challenge_results.php','/image.php','/profile.php','/forum.php','/community_index.php','/challenge_index.php','/challenge_vote_list.php','/challenge_vote_image.php','/challenge_submit.php','/challenge_submit_preview.php','/messaging.php']);
+// Entry uploads use native top-level navigation, including the uploader’s own redirects.
+const softPaths=new Set(['/','/index.php','/challenge_results.php','/image.php','/profile.php','/forum.php','/community_index.php','/challenge_index.php','/challenge_vote_list.php','/challenge_vote_image.php','/challenge_submit_preview.php','/messaging.php']);
 function softEligible(raw){
     try{
         const u=new URL(raw,location.href);
@@ -46,7 +47,7 @@ function softEligible(raw){
         if(u.pathname==='/forum.php')return /^(?:|read|readrecent|list)$/i.test(u.searchParams.get('action')||'');
         if(u.pathname==='/profile.php'||u.pathname==='/community_index.php'||u.pathname==='/challenge_index.php')return !u.searchParams.has('action');
         if(u.pathname==='/challenge_vote_image.php')return false; // Voting uses its own native same-origin action frames.
-        if(/^\/challenge_(?:vote_list|submit|submit_preview)\.php$/.test(u.pathname))return !!u.searchParams.get('CHALLENGE_ID');
+        if(/^\/challenge_(?:vote_list|submit_preview)\.php$/.test(u.pathname))return !!u.searchParams.get('CHALLENGE_ID');
         return u.pathname==='/'||u.pathname==='/index.php'||(u.pathname==='/image.php'?!!u.searchParams.get('IMAGE_ID'):!!u.searchParams.get('CHALLENGE_ID'));
     }catch{return false;}
 }
@@ -1420,7 +1421,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
     style.textContent += "#dpc-app a.dpc-link-pressed,#dpc-app a.dpc-link-loading{opacity:.72;text-decoration:underline!important;text-decoration-thickness:1px!important;text-underline-offset:3px}#dpc-app a.dpc-home-card.dpc-link-pressed,#dpc-app a.dpc-home-card.dpc-link-loading{ text-decoration:none!important }#dpc-app a.dpc-link-loading{animation:dpc-link-feedback 1.2s ease-in-out infinite alternate}#dpc-app a.dpc-link-pressed:has(img),#dpc-app a.dpc-link-loading:has(img){text-decoration:none!important}#dpc-app a.dpc-link-pressed:has(img) img,#dpc-app a.dpc-link-loading:has(img) img{filter:brightness(.83)}@keyframes dpc-link-feedback{from{opacity:.72}to{opacity:1}}@media(prefers-reduced-motion:reduce){#dpc-app a.dpc-link-loading{animation:none}}";
     style.textContent += "#dpc-app>.dpc-gallery-context-label{height:27px;min-height:27px;font-size:10px;display:block;text-align:center;line-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dpc-app>.dpc-gallery-context-label+.dpc-photo-detail{padding-top:3px!important}#dpc-app>.dpc-gallery-context-label+.dpc-photo-detail>.dpc-detail-preview{padding-top:3px!important}";
     style.textContent += "#dpc-app .dpc-home-main-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;justify-items:stretch;align-items:stretch}#dpc-app .dpc-home-main-tabs>.dpc-home-challenge-tab{display:block;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:10px 0 12px!important;text-align:center!important;letter-spacing:-.035em;font-size:clamp(16px,4.5vw,25px)!important;box-sizing:border-box}#dpc-app .dpc-home-main-tabs>.dpc-home-challenge-tab em{margin:0!important;padding:0!important}#dpc-app .dpc-home .dpc-results-feature>h3{position:relative;padding-left:12px;margin:0 0 12px;font:500 23px/1.15 var(--serif),Georgia,serif;letter-spacing:-.025em;color:inherit;text-align:left}#dpc-app .dpc-home .dpc-results-feature>h3:before{content:\"\";position:absolute;left:0;top:.15em;width:3px;height:.85em;background:var(--accent)}#dpc-app .dpc-home .dpc-results-feature>h3 a{font:inherit;color:inherit;letter-spacing:inherit}#dpc-app .dpc-home .dpc-results-feature>h3 em{font:inherit;font-style:italic;color:inherit}";
-    style.textContent += "\n/* Sitewide light-mode serif legibility. Keep the dark theme and type hierarchy intact.\n   Existing title/home optical sizing is retained; new Bodoni headings use a smaller optical size. */\nhtml.dpc-light #dpc-app :is(.dpc-pm h1,.dpc-pm-row h2,.dpc-home-feature-title,.dpc-home-winners .dpc-winner-tile:first-child>a,.dpc-home-menu>details>summary,.dpc-home-menu>a,.dpc-detail-section h2,.dpc-detail-photographer h2,.dpc-result-photo-title,.dpc-profile-who h1,.dpc-profile-section h2,.dpc-profile-photo-title,.dpc-profile-award-row a:first-child,.dpc-profile-about>summary,.dpc-submit-title,.dpc-submit-card h2){\n    font-optical-sizing:none;\n    font-variation-settings:\"opsz\" 12;\n    -webkit-text-stroke:.35px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-home-feature-author,.dpc-photo-caption .dpc-detail-credit,.dpc-result-photo-author,.dpc-profile-realname,.dpc-current-title,.dpc-brand-word em,.dpc-restyle-mark i){\n    -webkit-text-stroke:.25px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-detail-caption-result,.dpc-result-photo-score,.dpc-result-photo-score .dpc-detail-caption-rank,.dpc-result-photo-score .dpc-detail-caption-average,.dpc-profile-metrics strong,.dpc-profile-score,.dpc-profile-medals strong,.dpc-current-metric.score strong,.dpc-stat-value,.dpc-score,.dpc-rating-filter,.dpc-thumb-title,.dpc-footer-mark,.dpc-brand-word){\n    -webkit-text-stroke:.18px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-home-feature-author,.dpc-photo-caption .dpc-detail-credit,.dpc-result-photo-author,.dpc-profile-realname,.dpc-detail-caption-result,.dpc-result-photo-score,.dpc-profile-metrics strong,.dpc-profile-score,.dpc-profile-medals strong,.dpc-current-metric.score strong){\n    font-optical-sizing:none;\n    font-variation-settings:\"opsz\" 12;\n}\n";
+    style.textContent += "\n/* Sitewide light-mode serif legibility. Keep the dark theme and type hierarchy intact.\n   Existing title/home optical sizing is retained; new Bodoni headings use a smaller optical size. */\nhtml.dpc-light #dpc-app :is(.dpc-pm h1,.dpc-pm-row h2,.dpc-home-feature-title,.dpc-home-winners .dpc-winner-tile:first-child>a,.dpc-home-menu>details>summary,.dpc-home-menu>a,.dpc-detail-section h2,.dpc-detail-photographer h2,.dpc-result-photo-title,.dpc-profile-who h1,.dpc-profile-section h2,.dpc-profile-photo-title,.dpc-profile-award-row a:first-child,.dpc-profile-about>summary,.dpc-submit-title,.dpc-submit-card h2){\n    font-optical-sizing:none;\n    font-variation-settings:\"opsz\" 12;\n    -webkit-text-stroke:.35px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-home-feature-author,.dpc-photo-caption .dpc-detail-credit,.dpc-result-photo-author,.dpc-profile-realname,.dpc-current-title,.dpc-brand-word em,.dpc-restyle-mark i){\n    -webkit-text-stroke:.25px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-detail-caption-result,.dpc-result-photo-score,.dpc-result-photo-score .dpc-detail-caption-rank,.dpc-result-photo-score .dpc-detail-caption-average,.dpc-profile-metrics strong,.dpc-profile-score,.dpc-profile-medals strong,.dpc-current-metric.score :is(strong,a),.dpc-stat-value,.dpc-score,.dpc-rating-filter,.dpc-thumb-title,.dpc-footer-mark,.dpc-brand-word){\n    -webkit-text-stroke:.18px currentColor;\n}\nhtml.dpc-light #dpc-app :is(.dpc-home-feature-author,.dpc-photo-caption .dpc-detail-credit,.dpc-result-photo-author,.dpc-profile-realname,.dpc-detail-caption-result,.dpc-result-photo-score,.dpc-profile-metrics strong,.dpc-profile-score,.dpc-profile-medals strong,.dpc-current-metric.score :is(strong,a)){\n    font-optical-sizing:none;\n    font-variation-settings:\"opsz\" 12;\n}\n";
     document.head.append(style);
 
     const header = `
@@ -2895,48 +2896,91 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
         if(forumSection.children.length===1)forumSection.append(make('p','dpc-home-meta','No recent forum threads available.'));
         const tabs=make('div','dpc-home-challenge-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Challenges');
         tabs.classList.add('dpc-home-main-tabs');
-        style.textContent += "#dpc-app .dpc-current-submissions{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;min-width:0}#dpc-app .dpc-current-submission{display:grid;grid-template-columns:54px minmax(0,1fr);gap:9px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:6px;background:#25262e;text-size-adjust:none;-webkit-text-size-adjust:none}html.dpc-light #dpc-app .dpc-current-submission{background:#fff;border-color:#cdd3df}#dpc-app .dpc-current-thumb{display:block;width:54px;height:74px;background:#151515;border-radius:3px;overflow:hidden}#dpc-app .dpc-current-thumb img{display:block;width:100%;height:100%;object-fit:contain}#dpc-app .dpc-current-info{min-width:0}#dpc-app .dpc-current-challenge{display:block;font:600 11px/1.2 system-ui;color:var(--accent);overflow-wrap:anywhere}#dpc-app .dpc-current-title{display:block;font:400 10px/1.3 system-ui;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 5px}#dpc-app .dpc-current-values{display:flex;align-items:center;justify-content:space-between;gap:5px}#dpc-app .dpc-current-metric{display:flex;flex-direction:column;gap:1px;min-width:0;font:400 9px/1.1 system-ui;color:var(--muted);white-space:nowrap}#dpc-app .dpc-current-metric strong,#dpc-app .dpc-current-metric a{font:600 12px/1.2 system-ui;color:inherit;font-variant-numeric:tabular-nums}#dpc-app .dpc-current-metric.score strong{font:italic 700 19px/1 var(--serif),Georgia,serif;color:var(--accent)}#dpc-app .dpc-current-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px}#dpc-app .dpc-current-updated{font:9px/1.2 system-ui;color:var(--muted)}#dpc-app .dpc-current-update{font:600 10px/1.2 system-ui;color:var(--accent);padding:4px 8px;border:1px solid var(--accent);border-radius:4px;margin-left:auto;white-space:nowrap}";
+        style.textContent += "#dpc-app .dpc-current-submissions{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;min-width:0}#dpc-app .dpc-current-submission{display:grid;grid-template-columns:54px minmax(0,1fr);gap:9px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:6px;background:#25262e;text-size-adjust:none;-webkit-text-size-adjust:none}html.dpc-light #dpc-app .dpc-current-submission{background:#fff;border-color:#cdd3df}#dpc-app .dpc-current-thumb{display:block;width:54px;height:74px;background:#151515;border-radius:3px;overflow:hidden}#dpc-app .dpc-current-thumb img{display:block;width:100%;height:100%;object-fit:contain}#dpc-app .dpc-current-info{min-width:0}#dpc-app .dpc-current-challenge{display:block;font:600 11px/1.2 system-ui;color:var(--accent);overflow-wrap:anywhere}#dpc-app .dpc-current-title{display:block;font:400 10px/1.3 system-ui;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 5px}#dpc-app .dpc-current-values{display:flex;align-items:center;justify-content:space-between;gap:5px}#dpc-app .dpc-current-metric{display:flex;flex-direction:column;gap:1px;min-width:0;font:400 9px/1.1 system-ui;color:var(--muted);white-space:nowrap}#dpc-app .dpc-current-metric strong,#dpc-app .dpc-current-metric a{font:600 12px/1.2 system-ui;color:inherit;font-variant-numeric:tabular-nums}#dpc-app .dpc-current-metric.score :is(strong,a){font:italic 700 19px/1 var(--serif),Georgia,serif;color:var(--accent)}#dpc-app .dpc-current-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px}#dpc-app .dpc-current-updated{font:9px/1.2 system-ui;color:var(--muted)}#dpc-app .dpc-current-update{font:600 10px/1.2 system-ui;color:var(--accent);padding:4px 8px;border:1px solid var(--accent);border-radius:4px;margin-left:auto;white-space:nowrap}";
         body.prepend(tabs,resultsSection,votingSection,entrySection,forumSection);
-        // Current voting submissions: read only the native sidebar, never other photographers' entries.
-        const submissionHead=heading(/^My Submissions\s*:?$/i);
-        const submissionTable=submissionHead?.closest('table');
-        if(submissionTable){
+        function readSubmissions(doc) {
+            const titlePattern=/^My (?:Current )?(?:Submissions|Entries)\s*:?$/i;
+            const heading=[...doc.querySelectorAll('b,strong,th,td,.divider,h2,h3')]
+                .find(node=>titlePattern.test(clean(node))&&!Array.from(node.children).some(child=>titlePattern.test(clean(child))));
+            if(!heading)return [];
+            const statsPath='/challenge_stats.php';
+            function readStatsLinks(scope){
+                return new Map([...scope.querySelectorAll('a[href]')].flatMap(a=>{
+                    if(scope.contains(heading)&&!(heading.compareDocumentPosition(a)&Node.DOCUMENT_POSITION_FOLLOWING))return [];
+                    const href=safe(a);
+                    if(!href)return [];
+                    const url=new URL(href);
+                    if(url.origin!==location.origin||url.pathname!==statsPath)return [];
+                    const params=new Map([...url.searchParams].map(([key,value])=>[key.toLowerCase(),value]));
+                    return [[a,{id:params.get('image_id'),isUpdate:params.get('action')?.toLowerCase()==='update'}]];
+                }));
+            }
+            function readEntries(links){
+                const records=new Map();
+                for(const [detail,{id,isUpdate}] of links){
+                    if(!id||isUpdate)continue;
+                    const photo=detail.querySelector('img');
+                    if(!photo&&(!clean(detail)||/^\d+(?:[.,]\d+)?$/.test(clean(detail))))continue;
+                    const previous=records.get(id);
+                    if(!previous||(!previous.photo&&photo)){
+                        records.set(id,{id,detail,photo,metrics:{},titleLink:previous?.detail});
+                    }
+                }
+                return records;
+            }
+            // The native heading can be in its own table, separate from the submission cards.
+            const table=heading.closest('table');
+            const scopes=[table,table?.nextElementSibling,table?.parentElement?.closest('td'),heading.nextElementSibling];
+            for(const scope of new Set(scopes.filter(Boolean))){
+                const statsLinks=readStatsLinks(scope);
+                const records=readEntries(statsLinks);
+                if(records.size)return readMetrics(scope,statsLinks,records);
+            }
+            return [];
+
+            function readMetrics(scope,statsLinks,records){
+                const markers=new Map([...records.values()].map(record=>[record.detail,record]));
+                let sharedUpdate,current;
+                for(const node of scope.querySelectorAll('a[href],tr')){
+                    const statsLink=statsLinks.get(node);
+                    if(markers.has(node)){
+                        current=markers.get(node);
+                    }else if(statsLink?.isUpdate){
+                        if(!statsLink.id)sharedUpdate ||= node;
+                        const record=records.get(statsLink.id);
+                        if(record)record.update=node;
+                    }else if(current&&node.matches('a')){
+                        if(statsLink?.id===current.id&&clean(node)&&!/^\d+(?:[.,]\d+)?$/.test(clean(node)))current.titleLink ||= node;
+                        if(!statsLink&&clean(node)&&/challenge_id=/i.test(safe(node)))current.challenge ||= node;
+                    }else if(current&&node.cells?.length===2){
+                        const label=clean(node.cells[0]).replace(/\s*:\s*$/,'').toLowerCase()
+                            .replace(/^(?:avg\.?|average) (?:vote|score)$|^score$/,'avg vote').replace(/^favourites$/,'favorites');
+                        if(['avg vote','votes','views','comments','favorites'].includes(label)&&!current.metrics[label]){
+                            current.metrics[label]={value:clean(node.cells[1]),a:node.cells[1].querySelector('a[href]')};
+                        }
+                    }
+                }
+                return [...records.values()].map(record=>{
+                    record.challenge=record.detail.closest('center')?.querySelector('a[href*="CHALLENGE_ID=" i]')||record.challenge;
+                    record.update ||= sharedUpdate;
+                    return record;
+                });
+            }
+        }
+        const submissions=readSubmissions(document);
+        if(submissions.length){
             const strip=make('div','dpc-current-submissions');
             strip.setAttribute('aria-label','My current submissions');
-            const seen=new Set();
-            const updateLinks=[...submissionTable.querySelectorAll('a[href]')].filter(a=>/challenge_stats\.php/i.test(safe(a))&&new URL(safe(a)).searchParams.get('action')==='update');
-            // Use document order, not sibling relationships: legacy tables may be wrapped by the browser or site theme.
-            const readSubmissionMetrics=(table,center)=>{
-                const next=[...table.querySelectorAll('center')].find(c=>c!==center&&(center.compareDocumentPosition(c)&4)&&c.querySelector('a[href*="challenge_stats.php"] img'));
-                const metrics={};
-                for(const row of table.querySelectorAll('tr')){
-                    if(row.cells.length!==2||!(center.compareDocumentPosition(row)&4)||(next&&!(row.compareDocumentPosition(next)&4)))continue;
-                    const label=row.cells[0].textContent.replace(/\s+/g,' ').trim().replace(/\s*:\s*$/,'').toLowerCase();
-                    if(!['avg vote','votes','views','comments','favorites','updated'].includes(label))continue;
-                    metrics[label]={value:row.cells[1].textContent.replace(/\s+/g,' ').trim(),a:row.cells[1].querySelector('a[href]')};
-                }
-                return metrics;
-            };
-            for(const center of submissionTable.querySelectorAll('center')){
-                const photo=center.querySelector('a[href*="challenge_stats.php"] img');
-                const detail=photo?.closest('a');
-                const challenge=center.querySelector('a[href*="CHALLENGE_ID="]');
-                if(!detail||!challenge)continue;
-                const id=new URL(safe(detail)).searchParams.get('IMAGE_ID');
-                if(!id||seen.has(id))continue;
-                seen.add(id);
-                const metrics=readSubmissionMetrics(submissionTable,center);let update=null;
-                for(let n=center.nextElementSibling;n&&n.tagName!=='CENTER';n=n.nextElementSibling){
-                    const candidate=[...n.querySelectorAll('a[href]')].find(a=>updateLinks.includes(a));
-                    if(candidate)update=candidate;
-                }
+            for(const {id,detail,photo,challenge,titleLink,metrics,update} of submissions){
                 const card=make('div','dpc-current-submission');
                 card.dataset.imageId=id;
                 const thumb=link(detail,'dpc-current-thumb','');thumb.textContent='';
-                const img=make('img');img.src=photo.src;img.alt=clean(detail);thumb.append(img);
+                const titleText=clean(titleLink)||clean(detail)||photo?.alt.trim()||'Your entry';
+                if(photo){const img=make('img');img.src=photo.src;img.alt=titleText;thumb.append(img);}
+                else thumb.setAttribute('aria-label',titleText);
                 const info=make('div','dpc-current-info');
-                const title=link(detail,'dpc-current-title');
-                const titleText=title.textContent.trim(),titleWords=titleText.split(/\s+/);
+                const title=link(detail,'dpc-current-title',titleText);
+                const titleWords=titleText.split(/\s+/);
                 if(titleWords.length>1){
                     let split=titleWords.length-1;
                     if(titleText.length>19){
@@ -2949,14 +2993,14 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                     title.replaceChildren(titleWords.slice(0,split).join(' ')+' ',make('em','',titleWords.slice(split).join(' ')));
                 }
                 info.append(title);
-                info.append(link(challenge,'dpc-current-challenge'));
+                if(challenge)info.append(link(challenge,'dpc-current-challenge'));
                 const values=make('div','dpc-current-values');
                 for(const [key,label] of [['avg vote','Avg'],['votes','Votes'],['views','Views'],['comments','Comments'],['favorites','Faves']]){
                     const metric=metrics[key]||{value:'—',a:null};
                     const cell=make('div','dpc-current-metric'+(key==='avg vote'?' score':''));
                     cell.dataset.metric=key;
                     cell.append(make('span','',label));
-                    const rawValue=metric.value.trim();
+                    const rawValue=metric.value||'—';
                     const displayValue=key==='avg vote'&&/^\d+(?:\.\d+)?$/.test(rawValue)?Number(rawValue).toFixed(4):rawValue;
                     cell.append(metric.a?link(metric.a,'',displayValue):make('strong','',displayValue));
                     values.append(cell);
@@ -2965,11 +3009,10 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                 for(const metric of [...values.children])if(!metric.classList.contains('score'))secondary.append(metric);
                 info.append(values,secondary);
                 const actions=make('div','dpc-current-actions');
-                const nativeUpdate=update||updateLinks[0];
-                if(nativeUpdate){const refresh=link(nativeUpdate,'dpc-current-update','Update');refresh.setAttribute('aria-label','Update submission scores');actions.append(refresh);}
+                if(update){const refresh=link(update,'dpc-current-update','Update');refresh.setAttribute('aria-label','Update submission scores');actions.append(refresh);}
                 info.append(actions);card.append(thumb,info);strip.append(card);
             }
-            style.textContent += "#dpc-app .dpc-current-submissions{gap:5px;margin-bottom:8px}#dpc-app .dpc-current-submission{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:7px 8px;align-items:center}#dpc-app .dpc-current-thumb{width:48px!important;height:64px!important;min-width:48px;min-height:64px;max-width:48px;max-height:64px;align-self:center}#dpc-app .dpc-current-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}#dpc-app .dpc-current-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:2px;align-items:center}#dpc-app .dpc-current-challenge{grid-column:1;grid-row:1;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dpc-app .dpc-current-title{grid-column:1;grid-row:2;margin:0;font:400 10px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-values{display:contents}#dpc-app .dpc-current-metric.score{grid-column:2;grid-row:1/span 2;text-align:right;align-self:center;gap:1px}#dpc-app .dpc-current-metric.score span{font:500 9px/1 system-ui,sans-serif}#dpc-app .dpc-current-metric.score strong{font:italic 700 26px/1 var(--serif),Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.025em;white-space:nowrap;color:var(--accent)}#dpc-app .dpc-current-secondary{grid-column:1/-1;display:flex;gap:4px 11px;flex-wrap:wrap;align-items:center;margin-top:3px}#dpc-app .dpc-current-secondary .dpc-current-metric{flex-direction:row;align-items:baseline;gap:3px;font:400 9px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-secondary .dpc-current-metric strong,#dpc-app .dpc-current-secondary .dpc-current-metric a{font:600 10px/1.2 system-ui,sans-serif;color:inherit}#dpc-app .dpc-current-actions{grid-column:1/-1;margin:1px 0 0;gap:5px}#dpc-app .dpc-current-updated{font-size:8px}#dpc-app .dpc-current-update{padding:3px 7px;font-size:10px;min-height:25px;display:inline-flex;align-items:center;justify-content:center}";
+            style.textContent += "#dpc-app .dpc-current-submissions{gap:5px;margin-bottom:8px}#dpc-app .dpc-current-submission{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:7px 8px;align-items:center}#dpc-app .dpc-current-thumb{width:48px!important;height:64px!important;min-width:48px;min-height:64px;max-width:48px;max-height:64px;align-self:center}#dpc-app .dpc-current-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}#dpc-app .dpc-current-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:2px;align-items:center}#dpc-app .dpc-current-challenge{grid-column:1;grid-row:1;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dpc-app .dpc-current-title{grid-column:1;grid-row:2;margin:0;font:400 10px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-values{display:contents}#dpc-app .dpc-current-metric.score{grid-column:2;grid-row:1/span 2;text-align:right;align-self:center;gap:1px}#dpc-app .dpc-current-metric.score span{font:500 9px/1 system-ui,sans-serif}#dpc-app .dpc-current-metric.score :is(strong,a){font:italic 700 26px/1 var(--serif),Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.025em;white-space:nowrap;color:var(--accent)}#dpc-app .dpc-current-secondary{grid-column:1/-1;display:flex;gap:4px 11px;flex-wrap:wrap;align-items:center;margin-top:3px}#dpc-app .dpc-current-secondary .dpc-current-metric{flex-direction:row;align-items:baseline;gap:3px;font:400 9px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-secondary .dpc-current-metric strong,#dpc-app .dpc-current-secondary .dpc-current-metric a{font:600 10px/1.2 system-ui,sans-serif;color:inherit}#dpc-app .dpc-current-actions{grid-column:1/-1;margin:1px 0 0;gap:5px}#dpc-app .dpc-current-updated{font-size:8px}#dpc-app .dpc-current-update{padding:3px 7px;font-size:10px;min-height:25px;display:inline-flex;align-items:center;justify-content:center}";
             // Refresh the native score endpoint, then read fresh sidebar data without navigating.
             let updating=false;
             strip.addEventListener('click',async e=>{
@@ -2986,34 +3029,23 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                     if(requestURL.origin!==location.origin)throw Error('Unexpected update origin');
                     const response=await fetch(requestURL.href,{credentials:'same-origin',cache:'no-store'});
                     if(!response.ok)throw Error('Update request failed');
-                    let fresh=new DOMParser().parseFromString(await response.text(),'text/html');
-                    const findTable=doc=>[...doc.querySelectorAll('b,strong')].find(b=>/^My Submissions\s*:?$/i.test(b.textContent.trim()))?.closest('table');
-                    let table=findTable(fresh);
-                    if(!table){
+                    const parser=new DOMParser();
+                    const cards=[...strip.querySelectorAll('.dpc-current-submission')];
+                    const indexRecords=html=>new Map(readSubmissions(parser.parseFromString(html,'text/html')).map(record=>[record.id,record.metrics]));
+                    let byId=indexRecords(await response.text());
+                    if(!cards.every(card=>byId.has(card.dataset.imageId))){
                         const home=await fetch('/index.php',{credentials:'same-origin',cache:'no-store'});
                         if(!home.ok)throw Error('Could not refresh scores');
-                        fresh=new DOMParser().parseFromString(await home.text(),'text/html');
-                        table=findTable(fresh);
+                        byId=indexRecords(await home.text());
                     }
-                    if(!table)throw Error('Submission stats not found');
-                    const byId=new Map();
-                    for(const center of table.querySelectorAll('center')){
-                        const detail=center.querySelector('a[href*="challenge_stats.php"] img')?.closest('a');
-                        if(!detail)continue;
-                        const id=new URL(detail.getAttribute('href'),location.href).searchParams.get('IMAGE_ID');
-                        if(!id)continue;
-                        const data=Object.fromEntries(Object.entries(readSubmissionMetrics(table,center)).map(([k,v])=>[k,v.value]));
-                        byId.set(id,data);
-                    }
-                    const cards=[...strip.querySelectorAll('.dpc-current-submission')];
-                    if(!cards.every(card=>{const data=byId.get(card.dataset.imageId);return data&&[...card.querySelectorAll('[data-metric]')].every(cell=>Object.hasOwn(data,cell.dataset.metric));}))throw Error('Incomplete score response');
+                    if(!cards.every(card=>byId.has(card.dataset.imageId)))throw Error('Submission stats not found');
                     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
                     for(const card of cards){
                         const data=byId.get(card.dataset.imageId);
                         for(const cell of card.querySelectorAll('[data-metric]')){
                             const key=cell.dataset.metric, value=cell.querySelector('strong,a');
                             if(!value||!Object.hasOwn(data,key))continue;
-                            const raw=data[key];
+                            const raw=data[key].value||'—';
                             const next=key==='avg vote'&&/^\d+(?:\.\d+)?$/.test(raw)?Number(raw).toFixed(4):raw;
                             const previous=value.textContent;
                             if(previous===next)continue;
@@ -3045,33 +3077,15 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
             });
             style.textContent += '#dpc-app .dpc-current-update.dpc-current-busy{opacity:.65;pointer-events:none;animation:dpc-stat-pulse .8s ease-in-out infinite alternate}#dpc-app .dpc-current-metric :is(strong,a){display:inline-block;transition:color .5s}#dpc-app .dpc-current-metric .dpc-stat-up{color:#66b989!important}#dpc-app .dpc-current-metric .dpc-stat-down{color:#dc7980!important}#dpc-app .dpc-current-metric .dpc-stat-changed{color:var(--accent)!important}@keyframes dpc-stat-pulse{to{opacity:1}}@media(prefers-reduced-motion:reduce){#dpc-app .dpc-current-update.dpc-current-busy{animation:none}}';
             style.textContent += '#dpc-app .dpc-current-metric.score>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#dpc-app .dpc-current-title{font:500 11px/1.3 system-ui,sans-serif;color:var(--ink,#e4e3e8);overflow-wrap:anywhere}#dpc-app .dpc-current-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px}#dpc-app .dpc-current-actions .dpc-current-updated{font:400 8px/1.2 system-ui,sans-serif;text-align:right;margin:0;flex:0 1 auto}#dpc-app .dpc-current-actions .dpc-current-update{flex:none;margin:0}';
-            style.textContent += '#dpc-app .dpc-current-submission{grid-template-columns:clamp(72px,22vw,100px) minmax(0,1fr);gap:9px;align-items:center}#dpc-app .dpc-current-thumb{width:100%!important;height:auto!important;aspect-ratio:1;min-width:0;min-height:0;max-width:none;max-height:none;background:transparent;display:flex;align-items:center;justify-content:center}#dpc-app .dpc-current-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}#dpc-app .dpc-current-info{grid-template-columns:minmax(0,1fr) auto;column-gap:5px}#dpc-app .dpc-current-challenge,#dpc-app .dpc-current-title{white-space:normal;overflow-wrap:anywhere}#dpc-app .dpc-current-metric.score strong{font-size:clamp(21px,6vw,26px)}#dpc-app .dpc-current-metric.score strong{font-weight:730;font-variation-settings:"wght" 730}html.dpc-light #dpc-app .dpc-current-metric.score strong{font-optical-sizing:none;font-variation-settings:"opsz" 9,"wght" 730;-webkit-text-stroke:.45px currentColor}#dpc-app .dpc-current-secondary{gap:3px 7px}';
+            style.textContent += '#dpc-app .dpc-current-submission{grid-template-columns:clamp(72px,22vw,100px) minmax(0,1fr);gap:9px;align-items:center}#dpc-app .dpc-current-thumb{width:100%!important;height:auto!important;aspect-ratio:1;min-width:0;min-height:0;max-width:none;max-height:none;background:transparent;display:flex;align-items:center;justify-content:center}#dpc-app .dpc-current-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}#dpc-app .dpc-current-info{grid-template-columns:minmax(0,1fr) auto;column-gap:5px}#dpc-app .dpc-current-challenge,#dpc-app .dpc-current-title{white-space:normal;overflow-wrap:anywhere}#dpc-app .dpc-current-metric.score :is(strong,a){font-size:clamp(21px,6vw,26px)}#dpc-app .dpc-current-metric.score :is(strong,a){font-weight:730;font-variation-settings:"wght" 730}html.dpc-light #dpc-app .dpc-current-metric.score :is(strong,a){font-optical-sizing:none;font-variation-settings:"opsz" 9,"wght" 730;-webkit-text-stroke:.45px currentColor}#dpc-app .dpc-current-secondary{gap:3px 7px}';
             style.textContent += '#dpc-app .dpc-current-submission{padding:0!important;gap:0;overflow:hidden;grid-template-columns:clamp(88px,26vw,116px) minmax(0,1fr);align-items:stretch}#dpc-app .dpc-current-thumb{position:relative;align-self:start;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden;aspect-ratio:1}#dpc-app .dpc-current-thumb img{position:absolute;inset:0;display:block!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important}#dpc-app .dpc-current-info{min-width:0;padding:8px 9px 7px 10px;grid-template-columns:minmax(0,1fr) max-content;column-gap:12px;align-content:center}#dpc-app .dpc-current-title{min-width:0;max-width:140px;white-space:normal!important;overflow-wrap:anywhere;line-height:1.3}#dpc-app .dpc-current-metric.score{min-width:0;align-self:start}#dpc-app .dpc-current-actions{margin-top:2px}#dpc-app .dpc-current-secondary{margin-top:3px}';
             style.textContent += '#dpc-app .dpc-current-info{align-content:end;align-items:end;row-gap:3px}#dpc-app .dpc-current-title{grid-row:1;grid-column:1;font:500 15px/1.12 var(--serif),Georgia,serif;font-optical-sizing:none;font-variation-settings:"opsz" 12,"wght" 500;-webkit-text-stroke:.08px currentColor;letter-spacing:-.015em;max-width:none}#dpc-app .dpc-current-challenge{grid-row:2;grid-column:1;font:500 10px/1.25 system-ui,sans-serif}#dpc-app .dpc-current-metric.score{align-self:end}#dpc-app .dpc-current-secondary{grid-row:3}#dpc-app .dpc-current-actions{grid-row:4}';
             style.textContent += '#dpc-app .dpc-current-info{grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch;align-items:start;column-gap:8px;row-gap:4px}#dpc-app .dpc-current-title{grid-row:1;grid-column:1;align-self:start;line-height:1.04;font-size:18px;min-width:0}#dpc-app .dpc-current-metric.score{grid-row:1;grid-column:2;align-self:start}#dpc-app .dpc-current-challenge{grid-row:2;grid-column:1/-1;align-self:end}#dpc-app .dpc-current-secondary{grid-row:3;grid-column:1;align-self:end;margin:0;gap:2px 6px}#dpc-app .dpc-current-actions{grid-row:3;grid-column:2;align-self:end;margin:0}#dpc-app .dpc-current-thumb{align-self:stretch;height:100%!important;min-height:0;aspect-ratio:1}';
-            style.textContent += '#dpc-app .dpc-current-secondary{min-width:0;flex-wrap:nowrap;white-space:nowrap;gap:0 var(--stat-gap,6px);overflow:hidden}#dpc-app .dpc-current-secondary .dpc-current-metric{flex:0 0 auto;white-space:nowrap;gap:var(--stat-inner-gap,3px);font-size:var(--stat-size,9px)!important}#dpc-app .dpc-current-secondary .dpc-current-metric :is(span,strong,a){font-size:var(--stat-size,9px)!important;white-space:nowrap}';
+            style.textContent += '#dpc-app .dpc-current-secondary{min-width:0;flex-wrap:wrap;gap:3px 7px;overflow:visible}#dpc-app .dpc-current-secondary .dpc-current-metric{flex:0 0 auto;white-space:nowrap;gap:3px}#dpc-app .dpc-current-secondary .dpc-current-metric :is(span,strong,a){font-size:11px!important;white-space:nowrap}';
             style.textContent += '#dpc-app .dpc-current-info{grid-template-rows:minmax(0,1fr) auto auto;row-gap:3px}#dpc-app .dpc-current-title{align-self:end}#dpc-app .dpc-current-challenge{align-self:end;grid-column:1}#dpc-app .dpc-current-secondary{align-self:end}#dpc-app .dpc-current-actions{grid-row:2/span 2;align-self:end}';
             style.textContent += '#dpc-app .dpc-current-title em{font-family:inherit;font-style:italic;font-weight:inherit;font-variation-settings:inherit;-webkit-text-stroke:inherit}';
             if(strip.children.length){
                 tabs.before(strip);
-                const fitStats=row=>{
-                    if(!row.clientWidth)return;
-                    for(let size=9;size>=3;size-=.25){
-                        row.style.setProperty('--stat-size',size+'px');
-                        row.style.setProperty('--stat-gap',Math.min(6,size*.55)+'px');
-                        row.style.setProperty('--stat-inner-gap',Math.min(3,size*.25)+'px');
-                        if(row.scrollWidth<=row.clientWidth)break;
-                    }
-                };
-                const statRows=[...strip.querySelectorAll('.dpc-current-secondary')];
-                const statResize=new ResizeObserver(entries=>{for(const entry of entries)fitStats(entry.target);});
-                const statMutation=new MutationObserver(records=>{
-                    const rows=new Set(records.map(record=>(record.target.nodeType===1?record.target:record.target.parentElement)?.closest('.dpc-current-secondary')).filter(Boolean));
-                    rows.forEach(fitStats);
-                });
-                for(const row of statRows){statResize.observe(row);statMutation.observe(row,{childList:true,characterData:true,subtree:true});}
-                requestAnimationFrame(()=>statRows.forEach(fitStats));
-                document.fonts?.ready.then(()=>statRows.forEach(fitStats));
                 const fitTitles=()=>{
                     for(const card of strip.children){
                         const title=card.querySelector('.dpc-current-title'),info=card.querySelector('.dpc-current-info'),thumb=card.querySelector('.dpc-current-thumb');
