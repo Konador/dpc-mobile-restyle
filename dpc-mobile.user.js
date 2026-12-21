@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name DPChallenge Mobile — Editorial Gallery
 // @namespace dpc-mobile
-// @version 6.53
+// @version 6.54
 // @updateURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @downloadURL https://raw.githubusercontent.com/Konador/dpc-mobile-restyle/main/dpc-mobile.user.js
 // @match *://*.dpchallenge.com/challenge_vote_image.php*
@@ -3007,10 +3007,15 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                 }
                 const secondary=make('div','dpc-current-secondary');
                 for(const metric of [...values.children])if(!metric.classList.contains('score'))secondary.append(metric);
+                if(update){
+                    const actions=make('div','dpc-current-actions');
+                    const refresh=link(update,'dpc-current-update','Update');
+                    refresh.setAttribute('aria-label','Update submission scores');
+                    actions.append(refresh);
+                    values.append(actions);
+                }
                 info.append(values,secondary);
-                const actions=make('div','dpc-current-actions');
-                if(update){const refresh=link(update,'dpc-current-update','Update');refresh.setAttribute('aria-label','Update submission scores');actions.append(refresh);}
-                info.append(actions);card.append(thumb,info);strip.append(card);
+                card.append(thumb,info);strip.append(card);
             }
             style.textContent += "#dpc-app .dpc-current-submissions{gap:5px;margin-bottom:8px}#dpc-app .dpc-current-submission{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:7px 8px;align-items:center}#dpc-app .dpc-current-thumb{width:48px!important;height:64px!important;min-width:48px;min-height:64px;max-width:48px;max-height:64px;align-self:center}#dpc-app .dpc-current-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}#dpc-app .dpc-current-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:2px;align-items:center}#dpc-app .dpc-current-challenge{grid-column:1;grid-row:1;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dpc-app .dpc-current-title{grid-column:1;grid-row:2;margin:0;font:400 10px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-values{display:contents}#dpc-app .dpc-current-metric.score{grid-column:2;grid-row:1/span 2;text-align:right;align-self:center;gap:1px}#dpc-app .dpc-current-metric.score span{font:500 9px/1 system-ui,sans-serif}#dpc-app .dpc-current-metric.score :is(strong,a){font:italic 700 26px/1 var(--serif),Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.025em;white-space:nowrap;color:var(--accent)}#dpc-app .dpc-current-secondary{grid-column:1/-1;display:flex;gap:4px 11px;flex-wrap:wrap;align-items:center;margin-top:3px}#dpc-app .dpc-current-secondary .dpc-current-metric{flex-direction:row;align-items:baseline;gap:3px;font:400 9px/1.2 system-ui,sans-serif}#dpc-app .dpc-current-secondary .dpc-current-metric strong,#dpc-app .dpc-current-secondary .dpc-current-metric a{font:600 10px/1.2 system-ui,sans-serif;color:inherit}#dpc-app .dpc-current-actions{grid-column:1/-1;margin:1px 0 0;gap:5px}#dpc-app .dpc-current-updated{font-size:8px}#dpc-app .dpc-current-update{padding:3px 7px;font-size:10px;min-height:25px;display:inline-flex;align-items:center;justify-content:center}";
             // Refresh the native score endpoint, then read fresh sidebar data without navigating.
@@ -3082,7 +3087,7 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
             style.textContent += '#dpc-app .dpc-current-info{align-content:end;align-items:end;row-gap:3px}#dpc-app .dpc-current-title{grid-row:1;grid-column:1;font:500 15px/1.12 var(--serif),Georgia,serif;font-optical-sizing:none;font-variation-settings:"opsz" 12,"wght" 500;-webkit-text-stroke:.08px currentColor;letter-spacing:-.015em;max-width:none}#dpc-app .dpc-current-challenge{grid-row:2;grid-column:1;font:500 10px/1.25 system-ui,sans-serif}#dpc-app .dpc-current-metric.score{align-self:end}#dpc-app .dpc-current-secondary{grid-row:3}#dpc-app .dpc-current-actions{grid-row:4}';
             style.textContent += '#dpc-app .dpc-current-info{grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch;align-items:start;column-gap:8px;row-gap:4px}#dpc-app .dpc-current-title{grid-row:1;grid-column:1;align-self:start;line-height:1.04;font-size:18px;min-width:0}#dpc-app .dpc-current-metric.score{grid-row:1;grid-column:2;align-self:start}#dpc-app .dpc-current-challenge{grid-row:2;grid-column:1/-1;align-self:end}#dpc-app .dpc-current-secondary{grid-row:3;grid-column:1;align-self:end;margin:0;gap:2px 6px}#dpc-app .dpc-current-actions{grid-row:3;grid-column:2;align-self:end;margin:0}#dpc-app .dpc-current-thumb{align-self:stretch;height:100%!important;min-height:0;aspect-ratio:1}';
             style.textContent += '#dpc-app .dpc-current-secondary{grid-column:1/-1;min-width:0;flex-wrap:wrap;gap:3px 6px;overflow:visible}#dpc-app .dpc-current-secondary .dpc-current-metric{flex:0 0 auto;white-space:nowrap;gap:3px}#dpc-app .dpc-current-secondary .dpc-current-metric :is(span,strong,a){font-size:11px!important;white-space:nowrap}';
-            style.textContent += '#dpc-app .dpc-current-info{grid-template-rows:minmax(0,1fr) auto auto;row-gap:3px}#dpc-app .dpc-current-title{align-self:end}#dpc-app .dpc-current-challenge{align-self:center;grid-column:1}#dpc-app .dpc-current-secondary{align-self:end}#dpc-app .dpc-current-actions{grid-row:2;align-self:center}';
+            style.textContent += '#dpc-app .dpc-current-info{grid-template-rows:minmax(0,1fr) auto auto;row-gap:3px}#dpc-app .dpc-current-title{align-self:end}#dpc-app .dpc-current-challenge{align-self:center;grid-column:1}#dpc-app .dpc-current-secondary{align-self:end}#dpc-app .dpc-current-values{grid-column:2;grid-row:1/span 2;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:4px}#dpc-app .dpc-current-values .dpc-current-metric.score{align-self:auto}';
             style.textContent += '#dpc-app .dpc-current-title em{font-family:inherit;font-style:italic;font-weight:inherit;font-variation-settings:inherit;-webkit-text-stroke:inherit}';
             if(strip.children.length){
                 tabs.before(strip);
@@ -3090,9 +3095,9 @@ html.dpc-light #dpc-app .dpc-thumb-vote-preview {
                     for(const card of strip.children){
                         const title=card.querySelector('.dpc-current-title'),info=card.querySelector('.dpc-current-info'),thumb=card.querySelector('.dpc-current-thumb');
                         if(!title||!info||!thumb||!title.clientWidth)continue;
-                        const bottom=card.querySelector('.dpc-current-challenge'),stats=card.querySelector('.dpc-current-secondary'),actions=card.querySelector('.dpc-current-actions');
+                        const bottom=card.querySelector('.dpc-current-challenge'),stats=card.querySelector('.dpc-current-secondary');
                         const cs=getComputedStyle(info);
-                        const available=Math.max(30,thumb.clientWidth-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2*parseFloat(cs.rowGap)-Math.max(bottom?.offsetHeight||0,actions?.offsetHeight||0)-(stats?.offsetHeight||0));
+                        const available=Math.max(30,thumb.clientWidth-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2*parseFloat(cs.rowGap)-(bottom?.offsetHeight||0)-(stats?.offsetHeight||0));
                         for(let size=24;size>=12;size--){title.style.fontSize=size+'px';if(title.offsetHeight<=available&&title.scrollWidth<=title.clientWidth)break;}
                     }
                 };
